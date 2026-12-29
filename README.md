@@ -11,6 +11,20 @@ open "Dishwasher Simulator.app"
 
 Or `swift run` during development, and `swift test` for the rules plus a headless bot that plays the real physics.
 
+## Godot version
+
+`godot/` is a rebuild of the game in [Godot](https://godotengine.org) 4.8 that also runs on Windows. With Godot and its export templates installed:
+
+```shell
+godot --path godot
+godot --headless --path godot --fixed-fps 60 --script tests/run.gd
+mkdir -p godot/export
+godot --headless --path godot --export-release Windows
+godot --headless --path godot --export-release macOS
+```
+
+Exports land in `godot/export/`. Neither is signed with a paid certificate, so Windows and macOS will warn before opening a downloaded copy.
+
 ## Controls
 
 | Input | Action |
@@ -56,6 +70,8 @@ The hand raises and lowers itself over the counter's edge, the rack and other di
 - **The 1974:** a counter full of junk, missing tines, a rack that takes three shoves, a door that slams every 20 seconds, and a faucet that bursts once a round. Dishes slip out of a fast-moving hand until you click it off.
 
 ## Credits
+
+The Godot version runs on [Godot Engine](https://godotengine.org/license), copyright its contributors and used under the MIT license.
 
 The code is [MIT licensed](LICENSE). The bundled music, sounds, textures and photos are all CC0.
 

@@ -1,0 +1,68 @@
+name: Godot
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: engine
+          key: godot-${{ env.GODOT }}-windows
+
+      - name: Download Godot and its Windows export template
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir engine && cd engine
+          url="https://github.com/godotengine/godot/releases/download/$GODOT"
+          editor="Godot_v${GODOT}_win64.exe.zip"
+          templates="Godot_v${GODOT}_export_templates.tpz"
+          curl -fsSLO "$url/$editor" -O "$url/$templates" -O "$url/SHA512-SUMS.txt"
+          grep -E "  ($editor|$templates)$" SHA512-SUMS.txt | sha512sum -c
+          7z e "$editor" -y > /dev/null
+          7z e "$templates" -y templates/windows_release_x86_64.exe templates/version.txt > /dev/null
+          rm "$editor" "$templates"
+
+      - name: Test
+        run: |
+          godot="engine/Godot_v${GODOT}_win64_console.exe"
+          "$godot" --headless --path godot --import
+          "$godot" --headless --path godot --fixed-fps 60 --script tests/run.gd
+
+      - name: Export
+        run: |
+          templates="$APPDATA/Godot/export_templates/${GODOT/-/.}"
+          mkdir -p "$templates" godot/export
+          cp engine/windows_release_x86_64.exe engine/version.txt "$templates/"
+          "engine/Godot_v${GODOT}_win64_console.exe" --headless --path godot --export-release Windows
+          ls -l godot/export
+
+      - name: Start the exported game
+        run: |
+          "godot/export/Dishwasher Simulator.exe" --headless --quit-after 300 --log-file "$PWD/game.log"
+          cat game.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed" game.log
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dishwasher Simulator for Windows
+          path: godot/export/Dishwasher Simulator.exe

@@ -1,0 +1,68 @@
+class_name Hand
+extends Node3D
+## A floaty hand that chases its target and never quite gets there.
+## Only a held dish hits things. A solid hand sweeping the sink would smash everything in it.
+
+const START := Vector3(0, 7, -2)
+const GRIP_OFFSET := Vector3(0, -0.35, -0.3)
+
+var palm := Node3D.new()
+var marker: MeshInstance3D
+var _arm: MeshInstance3D
+var _knuckles: Array[Node3D] = []
+var _velocity := Vector3.ZERO
+var _curl := 0.0
+var _clock := 0.0
+
+
+func _init() -> void:
+	var skin := Shapes.plain(Color(0.8, 0.55, 0.42), 0.45)
+	palm.position = START
+	add_child(palm)
+	Shapes.add_box(palm, Vector3(0.95, 0.32, 0.9), Vector3.ZERO, skin, 0.14)
+	for i in 5:
+		var is_thumb := i == 4
+		var knuckle := Node3D.new()
+		knuckle.position = Vector3(0.5, 0, 0.15) if is_thumb else Vector3(-0.36 + i * 0.24, 0, -0.42)
+		Shapes.add_box(knuckle, Vector3(0.24, 0.24, 0.65 if is_thumb else 0.85), Vector3(0, 0, -0.3 if is_thumb else -0.38), skin, 0.12)
+		palm.add_child(knuckle)
+		_knuckles.append(knuckle)
+
+	_arm = Shapes.add_box(self, Vector3(0.6, 34, 0.6), Vector3.ZERO, Shapes.surface("knit", Color(0.72, 0.2, 0.2), 0, 1, false), 0.3)
+	var yellow := Shapes.plain(Color(1, 0.8, 0))
+	yellow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker = Shapes.add(self, Shapes.torus(0.35, 0.04), yellow)
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marker.layers = Shapes.UNREFLECTED
+
+
+## Where the fingers close.
+func grip_point() -> Vector3:
+	return palm.position + palm.quaternion * GRIP_OFFSET
+
+
+func drive(target: Vector3, turn: Quaternion, is_gripping: bool, dt: float) -> void:
+	_clock += dt
+	var tremble := Vector3(sin(_clock * 2.3), sin(_clock * 3.1), cos(_clock * 1.7)) * 0.12
+	var wanted := ((target + tremble - palm.position) * 6).limit_length(15)
+	_velocity += (wanted - _velocity) * (1 - exp(-9 * dt))
+	palm.position += _velocity * dt
+	palm.quaternion = palm.quaternion.slerp(turn, minf(8 * dt, 1)).normalized()
+
+	_curl += ((1.35 if is_gripping else 0.15) - _curl) * (1 - exp(-18 * dt))
+	for i in _knuckles.size():
+		_knuckles[i].quaternion = Quaternion(Vector3.UP, -0.8 if i == 4 else 0.0) * Quaternion(Vector3.RIGHT, -_curl)
+
+	var wrist := palm.position + Vector3(0, 0, 0.3)
+	var along := (Vector3(6, 13, 17) - wrist).normalized()
+	_arm.position = wrist + along * 17
+	_arm.quaternion = Quaternion(Vector3.UP, along)
+
+
+## Axis times angle, taking the short way round.
+static func rotation_vector(from: Quaternion, to: Quaternion) -> Vector3:
+	var delta := (to * from.inverse()).normalized()
+	if delta.w < 0:
+		delta = -delta
+	var angle := delta.get_angle()
+	return Vector3.ZERO if angle < 0.001 else delta.get_axis() * angle
