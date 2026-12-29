@@ -99,7 +99,11 @@ func lathe(_ corners: [simd_float2], segments: Int = 56) -> MeshResource {
     var profile = corners
     for _ in 0..<3 {
         // Chaikin's corner cutting: each pass swaps every corner for two shallower ones.
-        let cut = zip(profile, profile.dropFirst()).flatMap { a, b in [a + (b - a) * 0.12, b - (b - a) * 0.12] }
+        let cut = zip(profile, profile.dropFirst()).flatMap { a, b -> [simd_float2] in
+            // Spelled out because older compilers give up on inferring it.
+            let inset: simd_float2 = (b - a) * 0.12
+            return [a + inset, b - inset]
+        }
         profile = [profile[0]] + cut + [profile[profile.count - 1]]
     }
     let edges = zip(profile, profile.dropFirst()).map { a, b -> simd_float2 in
