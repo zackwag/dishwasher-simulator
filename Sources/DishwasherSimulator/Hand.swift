@@ -1,0 +1,84 @@
+import AppKit
+import RealityKit
+
+/// A floaty hand that chases its target and never quite gets there.
+@MainActor
+final class Hand {
+    nonisolated static let start: simd_float3 = [0, 7, -2]
+
+    static let gripOffset: simd_float3 = [0, -0.35, -0.3]
+
+    let palm: ModelEntity
+    let arm = box([0.6, 34, 0.6], .knit, tint: NSColor(red: 0.72, green: 0.2, blue: 0.2, alpha: 1), corner: 0.3)
+    let marker = ModelEntity(mesh: torus(radius: 0.35, pipe: 0.04), materials: [UnlitMaterial(color: .systemYellow)])
+    private var knuckles: [(entity: Entity, yaw: simd_quatf)] = []
+    private var curl: Float = 0
+    private var clock: Float = 0
+
+    /// Where the fingers close.
+    var gripPoint: simd_float3 { palm.position + palm.orientation.act(Self.gripOffset) }
+
+    var isEnabled = true {
+        didSet { [palm, arm, marker].forEach { $0.isEnabled = isEnabled } }
+    }
+
+    init(in root: Entity) {
+        let skin = NSColor(red: 0.8, green: 0.55, blue: 0.42, alpha: 1)
+        marker.components.set(DynamicLightShadowComponent(castsShadow: false))
+        marker.components.set(Unreflected())
+        palm = box([0.95, 0.32, 0.9], at: Self.start, skin, corner: 0.14)
+        for i in 0..<5 {
+            let isThumb = i == 4
+            let knuckle = Entity()
+            knuckle.position = isThumb ? [0.5, 0, 0.15] : [-0.36 + Float(i) * 0.24, 0, -0.42]
+            knuckle.addChild(box([0.24, 0.24, isThumb ? 0.65 : 0.85], at: [0, 0, isThumb ? -0.3 : -0.38], skin, corner: 0.12))
+            palm.addChild(knuckle)
+            knuckles.append((knuckle, simd_quatf(angle: isThumb ? -0.8 : 0, axis: [0, 1, 0])))
+        }
+
+        let shape = ShapeResource.generateBox(size: [0.95, 0.35, 1.3])
+        // Only a held dish hits things. An empty hand sweeping the sink would smash everything on it.
+        palm.collision = CollisionComponent(shapes: [shape], filter: .init(group: .hand, mask: []))
+        var body = PhysicsBodyComponent(shapes: [shape], mass: 3, mode: .dynamic)
+        body.isAffectedByGravity = false
+        palm.physicsBody = body
+        palm.physicsMotion = PhysicsMotionComponent()
+
+        for entity in [palm, arm, marker] {
+            root.addChild(entity)
+        }
+    }
+
+    func drive(to target: simd_float3, orientation: simd_quatf, gripping: Bool, dt: Float) {
+        clock += dt
+        let tremble = simd_float3(sin(clock * 2.3), sin(clock * 3.1), cos(clock * 1.7)) * 0.12
+        var wanted = (target + tremble - palm.position) * 6
+        if length(wanted) > 15 {
+            wanted = normalize(wanted) * 15
+        }
+        let velocity = palm.physicsMotion?.linearVelocity ?? .zero
+        palm.physicsMotion = PhysicsMotionComponent(
+            linearVelocity: velocity + (wanted - velocity) * (1 - exp(-9 * dt)),
+            angularVelocity: rotationVector(from: palm.orientation, to: orientation) * 8
+        )
+
+        curl += ((gripping ? 1.35 : 0.15) - curl) * (1 - exp(-18 * dt))
+        for knuckle in knuckles {
+            knuckle.entity.orientation = knuckle.yaw * simd_quatf(angle: -curl, axis: [1, 0, 0])
+        }
+
+        let wrist = palm.position + [0, 0, 0.3]
+        let along = normalize(simd_float3(6, 13, 17) - wrist)
+        arm.position = wrist + along * 17
+        arm.orientation = simd_quatf(from: [0, 1, 0], to: along)
+    }
+}
+
+/// Axis times angle, taking the short way round.
+func rotationVector(from a: simd_quatf, to b: simd_quatf) -> simd_float3 {
+    var delta = b * a.inverse
+    if delta.real < 0 {
+        delta = simd_quatf(vector: -delta.vector)
+    }
+    return delta.angle < 0.001 ? .zero : delta.axis * delta.angle
+}

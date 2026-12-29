@@ -1,0 +1,66 @@
+# Dishwasher Simulator
+
+Load the dishwasher against the clock with one badly coordinated hand. A macOS game built on RealityKit, with no dependencies. Needs macOS 15 or later.
+
+## Run
+
+```shell
+scripts/make-app.sh
+open "Dishwasher Simulator.app"
+```
+
+Or `swift run` during development, and `swift test` for the rules plus a headless bot that plays the real physics.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Mouse | Move the hand |
+| Hold click | Grab the dish or clutter under the cursor, release to drop or throw it |
+| Click the faucet | Water on or off |
+| Click the red button | Run the garbage disposal |
+| Click the cat | Shoo |
+| A / D | Roll the wrist |
+| Q / E | Tilt the wrist |
+| Space | Shove the rack in |
+| M | Play or pause the music |
+| N / B | Next or previous song |
+| L | Dark mode, for the whole outdoors |
+| R | Restart with new dishes |
+| Esc | Menu |
+
+Pick a song on the start screen, or any time from the Music menu.
+
+The hand raises and lowers itself over the counter's edge, the rack and other dishes, but not over clutter: steer around that or plow through. The yellow ring shows what's directly under your fingers.
+
+## Rules
+
+- Plates and sheet pans go on edge. Everything else goes face down.
+- Every surviving dish has to be in the rack, and nothing can stick out or the door jams.
+- Penalties: 30s per broken dish, 15s per dish that isn't clean, 5s per dish dropped on the floor.
+
+## Bad ideas
+
+- Everything on the counter can be picked up, thrown, or knocked onto the floor.
+- Leave the faucet running and the sink overflows. Most dishes float, and the puddle is slippery.
+- There's always a toaster. There's always a sink.
+- Anything that fits in the rack can be washed. Dish soap counts as anything.
+- The garbage disposal eats whatever it can reach.
+- A cat may stop by to push things off the counter and nap in the rack. You can't close the door on it.
+- Your roommate leaves a note about all of it.
+
+## Dishwashers
+
+- **The New One:** roomy, level, all its tines, and a nearly clear counter.
+- **The Rental:** cramped, with a sagging rack a messier counter, and a drip that leaves a slippery puddle.
+- **The 1974:** a counter full of junk, missing tines, a rack that takes three shoves, a door that slams every 20 seconds, and a faucet that bursts once a round. Dishes slip out of a fast-moving hand until you click it off.
+
+## Credits
+
+Everything bundled is CC0.
+
+- Music, from OpenGameArt: ["Buy Something!"](https://opengameart.org/content/shop-theme) by Cleyton Kauffman, ["Which Brand Of Mustard Shall I Buy"](https://opengameart.org/content/which-brand-of-mustard-shall-i-buy) by congusbongus, ["Catchy Swing"](https://opengameart.org/content/catchy-swing) by Doge, ["Bossa Nova"](https://opengameart.org/content/bossa-nova) and ["Funked Up"](https://opengameart.org/content/funked-up) by Joth, and ["Ragtime! Jazz"](https://opengameart.org/content/ragtime-jazz) by Tarush Singhal.
+- Sounds, from Freesound: [plate break](https://freesound.org/people/jc.sg/sounds/565642/), [glass break](https://freesound.org/people/abstraktgeneriert/sounds/233606/), [gasp](https://freesound.org/people/RadioCounseling/sounds/635110/), [applause](https://freesound.org/people/Sandermotions/sounds/277022/), [record scratch](https://freesound.org/people/ludvique/sounds/71853/), [spray](https://freesound.org/people/KenneysGarage/sounds/754321/), [drip](https://freesound.org/people/florianreichelt/sounds/683102/), [zap](https://freesound.org/people/BigKahuna360/sounds/160421/), [thud](https://freesound.org/people/Qvantor/sounds/879272/), [disposal](https://freesound.org/people/thebiffy/sounds/636564/), [meow](https://freesound.org/people/tuberatanka/sounds/110011/).
+- Textures: Tiles139, Marble012, Tiles107 and Metal009 from [ambientCG](https://ambientcg.com); [oak veneer](https://polyhaven.com/a/oak_veneer_01) and [jogging melange](https://polyhaven.com/a/jogging_melange) from Poly Haven.
+- Lighting: [glasshouse interior](https://polyhaven.com/a/glasshouse_interior) from Poly Haven, darkened by half.
+- Window: [suburban garden](https://polyhaven.com/a/suburban_garden) from Poly Haven, cropped. The night version is the same photo with the moon and stars painted in.

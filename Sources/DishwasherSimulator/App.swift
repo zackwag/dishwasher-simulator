@@ -1,0 +1,355 @@
+import DishwasherCore
+import RealityKit
+import SwiftUI
+
+@main
+struct DishwasherApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @AppStorage("music") private var isMusicOn = true
+    @AppStorage("song") private var song = Song.buySomething
+    @AppStorage("night") private var isNight = false
+
+    var body: some SwiftUI.Scene {
+        Window("Dishwasher Simulator", id: "main") {
+            RootView().frame(minWidth: 960, minHeight: 600)
+                .onChange(of: song, initial: true) { Music.select(song) }
+                .onChange(of: isMusicOn, initial: true) { Music.setPlaying(isMusicOn) }
+        }
+        .defaultSize(width: 1280, height: 800)
+        .commands {
+            CommandGroup(before: .toolbar) {
+                Toggle("Dark Mode", isOn: $isNight).keyboardShortcut("l", modifiers: [])
+            }
+            CommandMenu("Music") {
+                Button(isMusicOn ? "Pause" : "Play") { Music.togglePlaying() }.keyboardShortcut("m", modifiers: [])
+                Button("Next Song") { Music.skip(1) }.keyboardShortcut("n", modifiers: [])
+                Button("Previous Song") { Music.skip(-1) }.keyboardShortcut("b", modifiers: [])
+                SongPicker(song: $song).pickerStyle(.inline)
+            }
+        }
+    }
+}
+
+struct StickyNote: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(text)
+            Text("- your roommate").frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .font(.custom("Marker Felt", size: 21))
+        .foregroundStyle(.black)
+        .padding(20)
+        .frame(width: 270)
+        .background(Color(red: 1, green: 0.92, blue: 0.45))
+        .shadow(radius: 6, y: 4)
+        .rotationEffect(.degrees(3))
+    }
+}
+
+struct SongPicker: View {
+    @Binding var song: Song
+
+    var body: some View {
+        Picker("Song", selection: $song) {
+            ForEach(Song.allCases) { Text($0.title).tag($0) }
+        }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // `swift run` has no bundle, so ask to be a normal app with a window.
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+struct RootView: View {
+    @State private var game: Game?
+    @State private var state = Snapshot()
+    @State private var isRecord = false
+    @AppStorage("music") private var isMusicOn = true
+    @AppStorage("song") private var song = Song.buySomething
+    @AppStorage("night") private var isNight = false
+
+    var body: some View {
+        content.onChange(of: waterVolume) { Sounds.setWater(volume: $1) }
+    }
+
+    private var waterVolume: Float {
+        if game == nil {
+            return 0
+        }
+        return state.isBursting ? 0.5 : state.isFaucetOn ? 0.25 : 0
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let game {
+            GameView(game: game, onExit: { self.game = nil }, onRestart: { start(game.level) })
+                .id(ObjectIdentifier(game))
+                .overlay {
+                    // A single fade each way: flickering lights could trigger seizures.
+                    Color.black.opacity(state.isDark ? 0.85 : 0).allowsHitTesting(false)
+                        .animation(state.isDark ? .easeOut(duration: 0.2).delay(0.4) : .easeOut(duration: 0.8), value: state.isDark)
+                }
+                .ignoresSafeArea()
+                .overlay { hud(game.level) }
+        } else {
+            menu
+        }
+    }
+
+    private var menu: some View {
+        VStack(spacing: 18) {
+            Text("Dishwasher Simulator").font(.system(size: 54, weight: .black, design: .rounded))
+            Text("Load it. Shove it. Regret it.").font(.title3)
+            ForEach(Level.allCases) { level in
+                Button { start(level) } label: {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(level.rawValue).font(.title2.bold())
+                            Text(level.blurb)
+                        }
+                        Spacer()
+                        if let best = bestTime(level) {
+                            Text("Best \(clock(best))").monospacedDigit()
+                        }
+                    }
+                    .padding(8)
+                    .frame(width: 520)
+                }
+            }
+            HStack {
+                Button(isMusicOn ? "Pause" : "Play", systemImage: isMusicOn ? "pause.fill" : "play.fill") { isMusicOn.toggle() }
+                    .labelStyle(.iconOnly)
+                SongPicker(song: $song).frame(width: 360)
+            }
+            Text("""
+            Point at something and hold click to grab it. Let go to drop it. Click the faucet and the red button to use them.
+            A / D: roll wrist   Q / E: tilt wrist   Space: shove the rack in
+            M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu
+            """)
+            .multilineTextAlignment(.center)
+            Text("Plates go on edge. Everything else goes face down.").bold()
+        }
+        .foregroundStyle(.black)
+        .buttonStyle(.bordered)
+        .environment(\.colorScheme, .light)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(red: 0.96, green: 0.86, blue: 0.68))
+    }
+
+    private func hud(_ level: Level) -> some View {
+        VStack {
+            HStack(alignment: .top) {
+                Text(level.rawValue)
+                Spacer()
+                VStack(alignment: .trailing) {
+                    Text(clock(state.time)).font(.largeTitle.bold())
+                    if state.penalty > 0 {
+                        Text("+\(Int(state.penalty))s penalties").foregroundStyle(.red)
+                    }
+                }
+                .monospacedDigit()
+            }
+            Text(state.message).font(.title.bold()).foregroundStyle(state.isDark || isNight ? .white : .black)
+            Spacer()
+            if state.phase == .done {
+                HStack(spacing: 32) {
+                    results(level)
+                    StickyNote(text: state.note)
+                }
+                Spacer()
+            } else {
+                Text("Hold click to grab   A/D roll   Q/E tilt   Space shove   M play/pause   N/B skip song   L dark mode   R restart   Esc menu")
+            }
+        }
+        .foregroundStyle(isNight ? .white : .black)
+        .font(.headline)
+        .padding(24)
+        .allowsHitTesting(state.phase == .done)
+    }
+
+    private func results(_ level: Level) -> some View {
+        VStack(spacing: 8) {
+            Text(isRecord ? "New best: \(clock(state.total))" : "Final time: \(clock(state.total))").font(.title.bold())
+            ForEach(Array(state.results.enumerated()), id: \.offset) { Text($1).fontWeight(.regular) }
+            HStack {
+                Button("Again") { start(level) }.keyboardShortcut(.defaultAction)
+                Button("Menu") { game = nil }
+            }
+        }
+        .foregroundStyle(.black)
+        .padding(24)
+        .background(.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 16))
+        .environment(\.colorScheme, .light)
+    }
+
+    private func start(_ level: Level) {
+        let next = Game(level: level)
+        state = Snapshot()
+        isRecord = false
+        next.onSound = { Sounds.play($0) }
+        next.onChange = { snapshot in
+            if snapshot.phase == .done, state.phase != .done {
+                isRecord = snapshot.total < bestTime(level) ?? .infinity
+                if isRecord {
+                    UserDefaults.standard.set(snapshot.total, forKey: "best.\(level.rawValue)")
+                }
+            }
+            state = snapshot
+        }
+        game = next
+    }
+
+    private func bestTime(_ level: Level) -> Float? {
+        UserDefaults.standard.object(forKey: "best.\(level.rawValue)") as? Float
+    }
+
+    private func clock(_ seconds: Float) -> String {
+        String(format: "%d:%04.1f", Int(seconds) / 60, seconds.truncatingRemainder(dividingBy: 60))
+    }
+}
+
+struct GameView: View {
+    let game: Game
+    let onExit: () -> Void
+    let onRestart: () -> Void
+    @State private var frames: EventSubscription?
+    @State private var reflection: Reflection?
+    @AppStorage("night") private var isNight = false
+
+    var body: some View {
+        RealityView { content in
+            content.camera = .virtual
+            await Assets.loadKitchenLights()
+            setNight(&content)
+            content.add(game.kitchen.root)
+            let reflection = Reflection(of: game.kitchen)
+            self.reflection = reflection
+            frames = content.subscribe(to: SceneEvents.Update.self) { [weak reflection] event in
+                game.update(event)
+                Task { @MainActor in reflection?.update(deltaTime: event.deltaTime) }
+            }
+        } update: { content in
+            // Runs nearly every frame, so only touch the lights when they change.
+            if game.kitchen.isNight != isNight {
+                setNight(&content)
+                reflection?.relight(game.kitchen)
+            }
+        }
+        .onDisappear {
+            // Otherwise RealityKit keeps the finished round alive, still simulating behind the new one.
+            frames?.cancel()
+            frames = nil
+            reflection = nil
+            game.kitchen.root.removeFromParent()
+        }
+        .overlay { InputLayer(game: game, onExit: onExit, onRestart: onRestart) }
+    }
+
+    private func setNight(_ content: inout RealityViewCameraContent) {
+        game.kitchen.setNight(isNight)
+        if let light = Assets.kitchenLight(isNight: isNight) {
+            content.environment = .skybox(light)
+        }
+    }
+}
+
+struct InputLayer: NSViewRepresentable {
+    let game: Game
+    let onExit: () -> Void
+    let onRestart: () -> Void
+
+    func makeNSView(context: Context) -> InputView {
+        let view = InputView()
+        view.game = game
+        view.onExit = onExit
+        view.onRestart = onRestart
+        return view
+    }
+
+    func updateNSView(_ view: InputView, context: Context) {}
+}
+
+/// An invisible layer over the scene that turns AppKit events into `Input`.
+final class InputView: NSView {
+    weak var game: Game?
+    var onExit: () -> Void = {}
+    var onRestart: () -> Void = {}
+
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        guard let window else {
+            return
+        }
+        window.makeFirstResponder(self)
+        // Key-up events never arrive once another window has focus.
+        NotificationCenter.default.addObserver(self, selector: #selector(letGo), name: NSWindow.didResignKeyNotification, object: window)
+    }
+
+    @objc private func letGo() {
+        game?.input.keys = []
+        game?.input.gripping = false
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    private func aim(_ event: NSEvent) {
+        game?.aim(at: convert(event.locationInWindow, from: nil), in: bounds.size)
+    }
+
+    override func mouseMoved(with event: NSEvent) { aim(event) }
+    override func mouseDragged(with event: NSEvent) { aim(event) }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        aim(event)
+        game?.input.gripping = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        game?.input.gripping = false
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard !event.modifierFlags.contains(.command), let key = event.charactersIgnoringModifiers?.lowercased().first else {
+            super.keyDown(with: event)
+            return
+        }
+        if event.isARepeat {
+            return
+        }
+        switch key {
+        case "\u{1b}": onExit()
+        case "r": onRestart()
+        case " ": game?.input.shoves += 1
+        // Unmodified keys get here before the menu's shortcuts do.
+        case "m": Music.togglePlaying()
+        case "n": Music.skip(1)
+        case "b": Music.skip(-1)
+        case "l": UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: "night"), forKey: "night")
+        default: game?.input.keys.insert(key)
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        guard let key = event.charactersIgnoringModifiers?.lowercased().first else {
+            return
+        }
+        game?.input.keys.remove(key)
+    }
+}

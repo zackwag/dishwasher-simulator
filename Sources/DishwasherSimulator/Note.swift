@@ -1,0 +1,27 @@
+/// Things your roommate will bring up, worst first.
+enum Deed: Int, CaseIterable {
+    case zapped, foamed, washedToaster, washedPlant, washedJunk, fedDisposal, flooded, smashedPlant, brokeLots, blamedCat
+
+    var complaint: String {
+        switch self {
+        case .zapped: "We need to talk about the toaster."
+        case .foamed: "Dish soap is NOT dishwasher soap."
+        case .washedToaster: "You washed the toaster. Why did you wash the toaster?"
+        case .washedPlant: "Plants get a cup of water. Not the Heavy Duty cycle."
+        case .washedJunk: "It's called a DISHwasher."
+        case .fedDisposal: "The disposal is for scraps. SCRAPS."
+        case .flooded: "The downstairs neighbors say hi. And 'please stop.'"
+        case .smashedPlant: "The plant's name was Gerald."
+        case .brokeLots: "I guess we eat off napkins now."
+        case .blamedCat: "Don't blame the cat. (We don't have a cat.)"
+        }
+    }
+
+    static func note(for deeds: Set<Deed>, isSpotless: Bool) -> String {
+        let complaints = allCases.filter(deeds.contains).prefix(2).map(\.complaint)
+        if complaints.isEmpty {
+            return isSpotless ? "Whoa. Who are you and what did you do with my roommate?" : "These are still dirty. Again."
+        }
+        return complaints.joined(separator: "\n\n")
+    }
+}
