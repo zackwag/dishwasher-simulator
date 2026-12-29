@@ -29,3 +29,29 @@ jobs:
           # workflow on `release` or a tag push would never run, and the
           # release PR's required checks would never report.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+  build:
+    name: Build apps
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/godot.yml
+
+  attach:
+    name: Attach apps to the release
+    needs: [release-please, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          mv "Dishwasher Simulator.exe" Dishwasher-Simulator-Windows.exe
+          mv "Dishwasher Simulator.zip" Dishwasher-Simulator-macOS.zip
+          gh release upload "$TAG" Dishwasher-Simulator-Windows.exe Dishwasher-Simulator-macOS.zip --clobber --repo "$GITHUB_REPOSITORY"

@@ -23,7 +23,7 @@ godot --headless --path godot --export-release Windows
 godot --headless --path godot --export-release macOS
 ```
 
-Exports land in `godot/export/`. Neither is signed with a paid certificate, so Windows and macOS will warn before opening a downloaded copy.
+Each [release](https://github.com/zackwag/dishwasher-simulator/releases) from 0.2.0 on has both apps attached. Local exports land in `godot/export/`. Neither is signed with a paid certificate, so Windows and macOS will warn before opening a downloaded copy.
 
 ## Controls
 
