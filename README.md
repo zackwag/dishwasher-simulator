@@ -52,12 +52,12 @@ The hand raises and lowers itself over the counter's edge, the rack and other di
 ## Dishwashers
 
 - **The New One:** roomy, level, all its tines, and a nearly clear counter.
-- **The Rental:** cramped, with a sagging rack a messier counter, and a drip that leaves a slippery puddle.
+- **The Rental:** cramped, with a sagging rack, a messier counter, and a drip that leaves a slippery puddle.
 - **The 1974:** a counter full of junk, missing tines, a rack that takes three shoves, a door that slams every 20 seconds, and a faucet that bursts once a round. Dishes slip out of a fast-moving hand until you click it off.
 
 ## Credits
 
-Everything bundled is CC0.
+The code is [MIT licensed](LICENSE). The bundled music, sounds, textures and photos are all CC0.
 
 - Music, from OpenGameArt: ["Buy Something!"](https://opengameart.org/content/shop-theme) by Cleyton Kauffman, ["Which Brand Of Mustard Shall I Buy"](https://opengameart.org/content/which-brand-of-mustard-shall-i-buy) by congusbongus, ["Catchy Swing"](https://opengameart.org/content/catchy-swing) by Doge, ["Bossa Nova"](https://opengameart.org/content/bossa-nova) and ["Funked Up"](https://opengameart.org/content/funked-up) by Joth, and ["Ragtime! Jazz"](https://opengameart.org/content/ragtime-jazz) by Tarush Singhal.
 - Sounds, from Freesound: [plate break](https://freesound.org/people/jc.sg/sounds/565642/), [glass break](https://freesound.org/people/abstraktgeneriert/sounds/233606/), [gasp](https://freesound.org/people/RadioCounseling/sounds/635110/), [applause](https://freesound.org/people/Sandermotions/sounds/277022/), [record scratch](https://freesound.org/people/ludvique/sounds/71853/), [spray](https://freesound.org/people/KenneysGarage/sounds/754321/), [drip](https://freesound.org/people/florianreichelt/sounds/683102/), [zap](https://freesound.org/people/BigKahuna360/sounds/160421/), [thud](https://freesound.org/people/Qvantor/sounds/879272/), [disposal](https://freesound.org/people/thebiffy/sounds/636564/), [meow](https://freesound.org/people/tuberatanka/sounds/110011/).
