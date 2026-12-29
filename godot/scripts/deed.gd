@@ -1,0 +1,25 @@
+class_name Deed
+## Things your roommate will bring up, worst first.
+
+enum { ZAPPED, FOAMED, WASHED_TOASTER, WASHED_PLANT, WASHED_JUNK, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, BLAMED_CAT }
+
+const COMPLAINTS: Array[String] = [
+	"We need to talk about the toaster.",
+	"Dish soap is NOT dishwasher soap.",
+	"You washed the toaster. Why did you wash the toaster?",
+	"Plants get a cup of water. Not the Heavy Duty cycle.",
+	"It's called a DISHwasher.",
+	"The disposal is for scraps. SCRAPS.",
+	"The downstairs neighbors say hi. And 'please stop.'",
+	"The plant's name was Gerald.",
+	"I guess we eat off napkins now.",
+	"Don't blame the cat. (We don't have a cat.)",
+]
+
+
+## `deeds` is used as a set.
+static func note(deeds: Dictionary, is_spotless: bool) -> String:
+	var done := range(COMPLAINTS.size()).filter(func(deed: int) -> bool: return deeds.has(deed))
+	if done.is_empty():
+		return "Whoa. Who are you and what did you do with my roommate?" if is_spotless else "These are still dirty. Again."
+	return "\n\n".join(done.slice(0, 2).map(func(deed: int) -> String: return COMPLAINTS[deed]))

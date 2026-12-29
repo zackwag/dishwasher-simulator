@@ -1,0 +1,92 @@
+class_name Jukebox
+extends Node
+## Music and sound effects.
+
+const SONGS := {
+	"buy-something": "Buy Something!",
+	"mustard": "Which Brand Of Mustard Shall I Buy",
+	"catchy-swing": "Catchy Swing",
+	"bossa-nova": "Bossa Nova",
+	"ragtime": "Ragtime! Jazz",
+	"funked-up": "Funked Up",
+}
+
+var song: String
+var is_playing: bool
+var _music := AudioStreamPlayer.new()
+var _water := AudioStreamPlayer.new()
+## Seconds of stunned silence left.
+var _hush := 0.0
+
+
+func _ready() -> void:
+	_music.volume_linear = 0.35
+	add_child(_music)
+	_water.stream = _looping("spray")
+	add_child(_water)
+	is_playing = Settings.read("music", true)
+	var saved: String = Settings.read("song", "buy-something")
+	select(saved if saved in SONGS else "buy-something")
+
+
+func _process(dt: float) -> void:
+	if _hush > 0:
+		_hush -= dt
+		if _hush <= 0:
+			_music.stream_paused = not is_playing
+
+
+func select(next: String) -> void:
+	song = next
+	Settings.write("song", song)
+	_music.stream = _looping(song)
+	_music.play()
+	_music.stream_paused = not is_playing or _hush > 0
+
+
+func skip(steps: int) -> void:
+	var songs := SONGS.keys()
+	select(songs[posmod(songs.find(song) + steps, songs.size())])
+
+
+func toggle_playing() -> void:
+	is_playing = not is_playing
+	Settings.write("music", is_playing)
+	_hush = 0
+	if is_playing:
+		_music.stream_paused = false
+	else:
+		_scratch()
+
+
+func set_water(volume: float) -> void:
+	if volume > 0:
+		_water.volume_linear = volume
+	if _water.playing != (volume > 0):
+		_water.playing = volume > 0
+
+
+func play(sound: String) -> void:
+	if sound.ends_with("-break") or sound == "zap":
+		_scratch()
+		_hush = 2.5
+	if sound == "gasp":
+		# The crowd needs a beat to notice.
+		await get_tree().create_timer(0.35).timeout
+	var player := AudioStreamPlayer.new()
+	player.stream = load("res://audio/%s.ogg" % sound)
+	player.finished.connect(player.queue_free)
+	add_child(player)
+	player.play()
+
+
+func _scratch() -> void:
+	if not _music.stream_paused:
+		_music.stream_paused = true
+		play("scratch")
+
+
+func _looping(track: String) -> AudioStream:
+	var stream: AudioStreamOggVorbis = load("res://audio/%s.ogg" % track)
+	stream.loop = true
+	return stream
