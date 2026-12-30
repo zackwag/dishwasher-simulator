@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.3.0...windows-v0.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep old builds out of Godot exports and check stacked PRs ([#13](https://github.com/zackwag/dishwasher-simulator/issues/13)) ([f83f231](https://github.com/zackwag/dishwasher-simulator/commit/f83f231cc3584d1692cdfc1d7dd18f63dc3e04e1))
+
 ## [0.3.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.2.0...windows-v0.3.0) (2026-12-30)
 
 
