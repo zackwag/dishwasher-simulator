@@ -3,8 +3,8 @@ name: Test
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  # Any base branch, so stacked PRs get checked too.
+  pull_request: {}
 
 permissions:
   contents: read
