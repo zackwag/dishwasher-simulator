@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.3.1...mac-v0.4.0) (2026-12-30)
+
+
+### Features
+
+* add a Linux build ([#14](https://github.com/zackwag/dishwasher-simulator/issues/14)) ([c3e9e76](https://github.com/zackwag/dishwasher-simulator/commit/c3e9e76a7304192357c04d20af77b42c758d5e3a))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.4.0 ([#28](https://github.com/zackwag/dishwasher-simulator/issues/28)) ([f10fe79](https://github.com/zackwag/dishwasher-simulator/commit/f10fe79f10b2a716261072f557d93eb5a7738798))
+
 ## [0.3.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.3.0...mac-v0.3.1) (2026-12-30)
 
 
