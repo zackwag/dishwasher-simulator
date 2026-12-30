@@ -268,7 +268,6 @@ func _finish() -> void:
 	if _left_out:
 		_earn(Achievement.GOOD_ENOUGH)
 	note = Deed.note(_deeds, is_spotless)
-	sounded.emit("applause" if is_spotless else "gasp")
 	for prop in _sparkling:
 		_show(Effects.sparkle(), prop.visual.global_position, 3)
 	finished.emit()

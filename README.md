@@ -78,6 +78,8 @@ Press Esc during a round, or the Options button on the start screen.
 
 ## Points
 
+After the wash, each dish gets its verdict in turn. Click to skip to the results.
+
 - 100 per clean dish, plus 200 if every dish made it through clean.
 - A speed bonus of a point for each second your final time is under 5 minutes, scaled by the share of dishes that came out clean.
 - The Rental pays x1.5 and The 1974 pays x2. A round that takes the floor with it pays nothing.

@@ -319,7 +319,12 @@ final class UITests: XCTestCase {
         XCTAssert(shows("Best 166:39"))
         let game = try start(.new)
         try finish(game)
+        try wait("the first dish") { shows("Click to skip") }
+        XCTAssertFalse(shows("New best: "), "the dishes come first")
+        XCTAssert(cheers(for: game.state.results[0]).contains { shows($0) }, "\(texts())")
+        // Long enough to sit through.
         try wait("the results") { shows("New best: ") }
+        XCTAssertFalse(shows("Click to skip"))
         XCTAssertFalse(game.state.note.isEmpty)
         XCTAssert(shows(game.state.note), "the roommate should leave the note")
         XCTAssert(shows("\(game.state.points) points"))
@@ -339,6 +344,8 @@ final class UITests: XCTestCase {
         try launch()
         let game = try start(.new)
         try finish(game)
+        try wait("the first dish") { shows("Click to skip") }
+        try press("Skip")
         try wait("the results") { shows("Final time: ") }
         XCTAssertFalse(shows("New best"))
         XCTAssertEqual(defaults.float(forKey: "best.\(Level.new.rawValue)"), 1.5)

@@ -135,6 +135,8 @@ struct RootView: View {
     @State private var isPointsRecord = false
     /// Waiting to pop up, one at a time.
     @State private var popups: [Achievement] = []
+    /// Going through the dishes one at a time, before the results.
+    @State private var isRevealing = false
     @State private var isListing = false
     @State private var isShowingOptions = false
     @State private var isAskingToRestart = false
@@ -220,6 +222,14 @@ struct RootView: View {
         }
     }
 
+    private func showResults() {
+        guard isRevealing else {
+            return
+        }
+        isRevealing = false
+        Sounds.play(state.score?.isSpotless == true ? "applause" : "gasp")
+    }
+
     private var isMidRound: Bool { game != nil && state.phase != .done }
 
     private func showOptions() {
@@ -247,6 +257,8 @@ struct RootView: View {
     private func leave() {
         if isMidRound {
             showOptions()
+        } else if isRevealing {
+            showResults()
         } else {
             game = nil
         }
@@ -324,7 +336,10 @@ struct RootView: View {
                 // It crosses the window, which is neither light nor dark.
                 .outlined()
             Spacer()
-            if state.phase == .done {
+            if isRevealing {
+                Reveal(results: state.results, level: level, onDone: showResults)
+                Spacer()
+            } else if state.phase == .done {
                 HStack(spacing: 32) {
                     results(level)
                     StickyNote(text: state.note, author: state.isLost ? "downstairs" : "your roommate")
@@ -372,12 +387,18 @@ struct RootView: View {
         state = Snapshot()
         isRecord = false
         isPointsRecord = false
+        isRevealing = false
         next.isRadioOn = isMusicOn
         next.onRadioClick = { Music.togglePlaying() }
         next.onSound = { Sounds.play($0) }
         next.onChange = { snapshot in
             if snapshot.phase == .done, state.phase != .done {
                 (isRecord, isPointsRecord) = Self.saveRecords(snapshot, level)
+                // There's nothing to grade without a floor.
+                isRevealing = !snapshot.isLost
+                if snapshot.isLost {
+                    Sounds.play("gasp")
+                }
             }
             if snapshot.earned != state.earned {
                 popups += Achievement.earn(snapshot.earned)

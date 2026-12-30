@@ -282,6 +282,15 @@ func test_only_the_floor_starts_the_floor_timer() -> void:
 
 # --- Music ---
 
+func test_cheers() -> void:
+	check("Yay! Clean sheet pan!" in Cheer.options("Sheet pan: Clean"))
+	check("Aww, dirty pot." in Cheer.options("Pot: Still dirty: stacked against another dish"))
+	check("You forgot the mug!" in Cheer.options("Mug: Still dirty: left out"))
+	check("Rest in pieces, 1 dish." in Cheer.options("Broken: 1"))
+	check("3 dishes down the drain." in Cheer.options("Broken: 3"))
+	check(Cheer.options("Plant: Hydrated. Traumatized.") == ["Plant: Hydrated. Traumatized."])
+
+
 func test_every_sound_and_song_loads() -> void:
 	for sound in ["pop", "wash", "plate-break", "glass-break", "gasp", "applause", "scratch", "spray", "drip", "zap", "thud", "disposal", "meow"] + Jukebox.TRIMS.keys():
 		check(load("res://audio/%s.ogg" % sound) is AudioStream, sound)
