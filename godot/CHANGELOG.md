@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.4.0...windows-v0.5.0) (2026-12-30)
+
+
+### Features
+
+* draw a simpler app icon for small sizes ([#15](https://github.com/zackwag/dishwasher-simulator/issues/15)) ([f361ba4](https://github.com/zackwag/dishwasher-simulator/commit/f361ba4fa300784edecc44ff87542d1ce8a8eec1))
+
 ## [0.4.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.3.1...windows-v0.4.0) (2026-12-30)
 
 
