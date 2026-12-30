@@ -43,6 +43,7 @@ Mac releases need these repository secrets: `CERTIFICATE_P12` (a Developer ID Ap
 | Mouse | Move the hand |
 | Hold click | Grab the dish or clutter under the cursor, release to drop or throw it |
 | Click the faucet | Water on or off |
+| Click the radio | Music on or off |
 | Click the red button | Run the garbage disposal |
 | Click the cat | Shoo |
 | A / D | Roll the wrist |
@@ -70,6 +71,7 @@ The hand raises and lowers itself over the counter's edge, the rack and other di
 - Everything on the counter can be picked up, thrown, or knocked onto the floor.
 - Leave the faucet running and the sink overflows. Most dishes float, and the puddle is slippery.
 - There's always a toaster. There's always a sink.
+- The radio is where the music comes from. Drown it, drop it or wash it, and the rest of the round is silent.
 - Anything that fits in the rack can be washed. Dish soap counts as anything.
 - The garbage disposal eats whatever it can reach.
 - A cat may stop by to push things off the counter and nap in the rack. You can't close the door on it.

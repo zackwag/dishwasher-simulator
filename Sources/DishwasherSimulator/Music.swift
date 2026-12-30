@@ -29,6 +29,20 @@ enum Music {
     private(set) static var player: AVAudioPlayer?
     private static var isOn = false
     private static var resume: Task<Void, Never>?
+    /// Silent until the next round, whatever the settings say.
+    static var isRadioDead = false {
+        didSet {
+            guard isRadioDead != oldValue else {
+                return
+            }
+            resume?.cancel()
+            if isRadioDead {
+                scratch()
+            } else if isOn {
+                player?.play()
+            }
+        }
+    }
 
     /// These change the saved settings, which the app watches.
     static func togglePlaying() {
@@ -58,7 +72,7 @@ enum Music {
     static func setPlaying(_ isPlaying: Bool) {
         isOn = isPlaying
         resume?.cancel()
-        if isPlaying {
+        if isPlaying, !isRadioDead {
             player?.play()
         } else {
             scratch()
@@ -71,7 +85,7 @@ enum Music {
         resume?.cancel()
         resume = Task {
             try? await Task.sleep(for: .seconds(2.5))
-            if !Task.isCancelled, isOn {
+            if !Task.isCancelled, isOn, !isRadioDead {
                 player?.play()
             }
         }

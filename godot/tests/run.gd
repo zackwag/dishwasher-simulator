@@ -224,6 +224,98 @@ func test_toaster_in_the_sink_trips_the_breaker() -> void:
 	check(sounds.count("zap") == 1, "a toaster only dies once")
 
 
+## Starts a round with only a radio on the counter, counting its clicks.
+func start_radio() -> Array:
+	await start(0, ["bowl"])
+	var clicks := []
+	game.radio_clicked.connect(func() -> void: clicks.append(true))
+	return clicks
+
+
+func test_radio_click_toggles_and_hold_carries() -> void:
+	var clicks: Array = await start_radio()
+	var spot := game.radio.position
+	point(spot)
+	await run(0.8)
+	# The second time, the hand is already there.
+	await click(spot)
+	await click(spot)
+	check(clicks.size() == 2 and game.radio.position.distance_to(spot) < 0.1, "%d clicks" % clicks.size())
+	check(game.radio.power_light.visible)
+	game.is_radio_on = false
+	await run(0.1)
+	check(not game.radio.power_light.visible)
+
+	await grip(true)
+	await run(1)
+	point(Vector3(1.5, Kitchen.COUNTER_TOP, -4.5))
+	await run(2)
+	check(game.radio.position.x < 4, "should come along with the hand: %s" % game.radio.position)
+	await grip(false)
+	check(clicks.size() == 2, "carrying isn't clicking")
+
+
+func test_radio_in_the_sink() -> void:
+	for is_on: bool in [true, false]:
+		await start_radio()
+		game.is_radio_on = is_on
+		game.radio.teleport(Kitchen.SINK_FLOOR + Vector3(2, 1, 1))
+		await run(1)
+		check(game.is_radio_dead and not game.radio.power_light.visible)
+		check(game.is_dark == is_on and ("zap" in sounds) == is_on, sounds)
+		check(game._deeds.keys() == [Deed.KILLED_RADIO], game._deeds)
+
+
+func test_radio_dies_on_the_floor() -> void:
+	var clicks: Array = await start_radio()
+	game.radio.teleport(Vector3(-3, 5, 3))
+	await run(2)
+	check(game.is_radio_dead and game.message == ClutterKind.RADIO.epitaph, game.message)
+	game._click_radio()
+	check(clicks.is_empty() and "dead" in game.message, game.message)
+	await run(5)
+	check(not is_instance_valid(game.radio), "swept up")
+
+
+func test_radio_can_be_washed() -> void:
+	await wash("radio")
+	check(game.is_radio_dead and game.results[1] == "Radio: Easy listening. Very easy.", game.results)
+	check(game.note == Deed.COMPLAINTS[Deed.KILLED_RADIO], game.note)
+
+
+func test_disposal_spits_out_the_radio() -> void:
+	await start_radio()
+	# Out of the disposal's reach.
+	game.dishes[0].teleport(Kitchen.RACK_HOME + Vector3(-2, 0.7, 1.3))
+	game.radio.teleport(Kitchen.SINK_FLOOR + Vector3(0, 1, 0))
+	await run(0.5)
+	game._grinding = 5
+	await run(5)
+	check(is_instance_valid(game.radio) and not Deed.FED_DISPOSAL in game._deeds)
+
+
+## Never reads or writes the player's settings.
+class LoanerJukebox extends Jukebox:
+	func _ready() -> void:
+		is_playing = true
+		add_child(_music)
+		_music.stream = _looping("ragtime")
+		_music.play()
+
+
+func test_dead_radio_silences_the_music_but_not_the_setting() -> void:
+	var jukebox := LoanerJukebox.new()
+	root.add_child(jukebox)
+	check(not jukebox._music.stream_paused)
+	jukebox.is_radio_dead = true
+	jukebox.play("plate-break")
+	await run(3)
+	check(jukebox._music.stream_paused and jukebox.is_playing)
+	jukebox.is_radio_dead = false
+	check(not jukebox._music.stream_paused, "back for the next round")
+	jukebox.free()
+
+
 func test_faucet_fills_floats_and_overflows() -> void:
 	await start(0, ["bowl", "pot"])
 	var bowl := game.dishes[0]
@@ -251,19 +343,26 @@ func test_clutter_stays_put_until_knocked_off() -> void:
 	for level in 3:
 		var count := Level.ALL[level].clutter_count
 		await start(level, ["bowl"], count)
-		check(game.clutter.size() == count)
+		# The radio is extra.
+		check(game.clutter.size() == count + 1)
 		check(game.clutter.all(func(prop: Prop) -> bool: return prop.position.y > Kitchen.COUNTER_TOP))
 		var toaster := game.clutter[0]
 		toaster.teleport(Vector3(-3, 5, 3))
 		await run(6)
 		check(not is_instance_valid(toaster), "swept up")
-		check(game.clutter.size() == count - 1)
+		check(game.clutter.size() == count)
+		var stray := game.radio.position - Vector3(ClutterKind.RADIO_SPOT.x, game.radio.position.y, ClutterKind.RADIO_SPOT.y)
+		check(stray.length() < 0.1, "the radio's spot stays clear")
 
 
 ## Puts one of the clutter kinds in the open front of the rack, next to a clean bowl, and runs the wash.
 func wash(kind: String) -> void:
 	await start(0, ["bowl"], 7)
 	game.dishes[0].teleport(Kitchen.RACK_HOME + Vector3(-2, 0.7, 1.3), Quaternion(Vector3.BACK, PI))
+	# The hand could knock anything else into the rack on its way.
+	for prop in game.clutter.duplicate():
+		if prop.title() != kind:
+			game._remove(prop)
 	clutter(kind).teleport(Kitchen.RACK_HOME + Vector3(1.5, 1.2, 1.3))
 	await run(1.5)
 	await shove()

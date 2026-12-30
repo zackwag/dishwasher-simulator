@@ -17,6 +17,17 @@ var _music := AudioStreamPlayer.new()
 var _water := AudioStreamPlayer.new()
 ## Seconds of stunned silence left.
 var _hush := 0.0
+## Silent until the next round, whatever the settings say.
+var is_radio_dead := false:
+	set(is_dead):
+		if is_dead == is_radio_dead:
+			return
+		is_radio_dead = is_dead
+		_hush = 0
+		if is_dead:
+			_scratch()
+		else:
+			_music.stream_paused = not is_playing
 
 
 func _ready() -> void:
@@ -30,7 +41,7 @@ func _ready() -> void:
 
 
 func _process(dt: float) -> void:
-	if _hush > 0:
+	if _hush > 0 and not is_radio_dead:
 		_hush -= dt
 		if _hush <= 0:
 			_music.stream_paused = not is_playing

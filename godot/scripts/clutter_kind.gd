@@ -10,6 +10,10 @@ static var ALL: Array[ClutterKind] = [
 	ClutterKind.new("fruit", Vector3(0.7, 0.7, 0.7), "Washed. Correct, actually.", "Bruised."),
 	ClutterKind.new("plant", Vector3(1, 1.8, 1), "Hydrated. Traumatized.", "It had a name.", Color(0.66, 0.34, 0.2)),
 ]
+## Where the music comes from, so there's exactly one.
+static var RADIO := ClutterKind.new("radio", Vector3(2.1, 1.3, 0.7), "Easy listening. Very easy.", "That was our song.")
+## Right of the dishwasher, too close to the edge for anything to hide it.
+const RADIO_SPOT := Vector2(9.3, -4.2)
 
 var name: String
 var size: Vector3
@@ -33,6 +37,7 @@ static func named(kind_name: String) -> ClutterKind:
 
 
 ## Fills the counter on both sides of the sink, leaving out anything there's no room for.
+## The radio comes last.
 static func scatter(count: int) -> Array[Prop]:
 	var sink_edge := Kitchen.SINK_SIZE.x / 2 + 0.2
 	# There's always a toaster, because there's always a sink.
@@ -45,7 +50,7 @@ static func scatter(count: int) -> Array[Prop]:
 		others.shuffle()
 		kinds.append_array(others)
 	var props: Array[Prop] = []
-	var taken: Array[Vector3] = []
+	var taken: Array[Vector3] = [Vector3(RADIO_SPOT.x, RADIO_SPOT.y, Vector2(RADIO.size.x, RADIO.size.z).length() / 2)]
 	for kind in kinds.slice(0, count):
 		var radius := Vector2(kind.size.x, kind.size.z).length() / 2
 		for attempt in 200:
@@ -59,4 +64,8 @@ static func scatter(count: int) -> Array[Prop]:
 				prop.rotation.y = randf_range(-0.6, 0.6)
 				props.append(prop)
 				break
+	var radio := Prop.make_clutter(RADIO)
+	radio.position = Vector3(RADIO_SPOT.x, Kitchen.COUNTER_TOP + RADIO.size.y / 2 + 0.01, RADIO_SPOT.y)
+	radio.rotation.y = -0.25
+	props.append(radio)
 	return props

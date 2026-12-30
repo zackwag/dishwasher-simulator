@@ -1,12 +1,13 @@
 /// Things your roommate will bring up, worst first.
 enum Deed: Int, CaseIterable {
-    case zapped, foamed, washedToaster, washedPlant, washedJunk, fedDisposal, flooded, smashedPlant, brokeLots, leftSomeOut, blamedCat
+    case zapped, foamed, washedToaster, killedRadio, washedPlant, washedJunk, fedDisposal, flooded, smashedPlant, brokeLots, leftSomeOut, blamedCat
 
     var complaint: String {
         switch self {
         case .zapped: "We need to talk about the toaster."
         case .foamed: "Dish soap is NOT dishwasher soap."
         case .washedToaster: "You washed the toaster. Why did you wash the toaster?"
+        case .killedRadio: "You killed the radio. It only wanted to sing."
         case .washedPlant: "Plants get a cup of water. Not the Heavy Duty cycle."
         case .washedJunk: "It's called a DISHwasher."
         case .fedDisposal: "The disposal is for scraps. SCRAPS."
