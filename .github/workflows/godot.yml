@@ -3,8 +3,8 @@ name: Godot
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  # Any base branch, so stacked PRs get checked too.
+  pull_request: {}
   # Release Please attaches this build to each Windows release.
   workflow_call: {}
 
