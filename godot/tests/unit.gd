@@ -104,7 +104,9 @@ func test_notes_stop_at_the_two_worst_deeds() -> void:
 	var everything := {}
 	for deed in range(Deed.COMPLAINTS.size() - 1, -1, -1):
 		everything[deed] = true
-	check(Deed.note(everything, false) == Deed.COMPLAINTS[0] + "\n\n" + Deed.COMPLAINTS[1])
+	check(Deed.note(everything, false) == Deed.COMPLAINTS[Deed.COLLAPSED], "the neighbor only has the one")
+	everything.erase(Deed.COLLAPSED)
+	check(Deed.note(everything, false) == Deed.COMPLAINTS[1] + "\n\n" + Deed.COMPLAINTS[2])
 
 
 # --- Dishwashers and dishes ---

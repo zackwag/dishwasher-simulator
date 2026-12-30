@@ -162,7 +162,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _show_results() -> void:
 	var key := "best " + _game.level.name
-	var is_record: bool = _game.total() < Settings.read(key, INF)
+	var is_record: bool = _game.beats(Settings.read(key, INF))
 	if is_record:
 		Settings.write(key, _game.total())
 	for child in _results.get_children():
@@ -173,7 +173,8 @@ func _show_results() -> void:
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var lines := VBoxContainer.new()
 	card.add_child(lines)
-	lines.add_child(_label(("New best: " if is_record else "Final time: ") + _clock(_game.total()), 28, true))
+	var title := ("New best: " if is_record else "Final time: ") + _clock(_game.total())
+	lines.add_child(_label("The floor gave way" if _game.is_lost else title, 28, true))
 	for line in _game.results:
 		lines.add_child(_label(line, 17))
 	var buttons := HBoxContainer.new()
@@ -190,7 +191,7 @@ func _show_results() -> void:
 	paper.shadow_size = 6
 	sticky.add_theme_stylebox_override("panel", paper)
 	sticky.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var text := _label(_game.note + "\n\n- your roommate", 22)
+	var text := _label(_game.note + "\n\n- " + ("downstairs" if _game.is_lost else "your roommate"), 22)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = 240
 	var scrawl := SystemFont.new()

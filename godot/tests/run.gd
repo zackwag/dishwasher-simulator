@@ -330,6 +330,61 @@ func test_faucet_fills_floats_and_overflows() -> void:
 	check(not game.is_faucet_on and game.overflow == null and game.water_depth == Kitchen.SHALLOW and game.penalty == 0)
 
 
+func test_untouched_overflow_brings_down_the_floor() -> void:
+	# The 1974 floods the place by itself.
+	await start(2, ["bowl", "pot", "plate"], 9)
+	game.until_leak = 0
+	# About 6 s to fill the sink, then a minute of overflow.
+	await run(64)
+	check(game.phase == Game.Phase.PLAYING and game.flood_time > 55, game.flood_time)
+	check(game._collapse._cracks != null)
+	await run(4)
+	check(game.phase == Game.Phase.COLLAPSING, game.flood_time)
+	var penalty := game.penalty
+	await run(4)
+	check(game.phase == Game.Phase.DONE and game.is_lost and game.penalty == penalty, game.message)
+	check(not game.is_bursting and game.overflow == null)
+	check(game.note == Deed.COMPLAINTS[Deed.COLLAPSED] and "applause" not in sounds, game.note)
+	check(not game.beats(INF), "a lost round is never a best time")
+	check(game.is_radio_dead, "the radio fell too")
+	check(game._collapse._pieces.all(func(piece: Collapse.Piece) -> bool: return not piece.node.visible), "everything fell")
+
+
+func test_turning_off_the_tap_saves_the_floor() -> void:
+	await start(0, ["bowl"])
+	game.dishes[0].teleport(Kitchen.RACK_HOME + Vector3(-2, 0.7, 1.3), Quaternion(Vector3.BACK, PI))
+	game.is_faucet_on = true
+	await run(35)
+	game.is_faucet_on = false
+	await run(1)
+	var damage := game.flood_time
+	check(damage > 20 and damage < 30, damage)
+	check("scratch" in sounds)
+	await run(40)
+	check(game.phase == Game.Phase.PLAYING and game.flood_time == damage, "a dry floor holds, but doesn't heal")
+
+	# Closing the door in time saves it too.
+	game.flood_time = Collapse.GIVING_WAY - 8
+	game.is_faucet_on = true
+	game.water_depth = Kitchen.BRIMMING
+	await shove()
+	check(game.phase == Game.Phase.CLOSING, game.message)
+	await run(8)
+	check(game.phase == Game.Phase.DONE and not game.is_lost and game.beats(INF), game.results)
+
+
+func test_flood_damage_adds_up() -> void:
+	await start(0, ["bowl"])
+	game.is_faucet_on = true
+	await run(50)
+	game.is_faucet_on = false
+	await run(6)
+	check(game.phase == Game.Phase.PLAYING)
+	game.is_faucet_on = true
+	await run(33)
+	check(game.phase == Game.Phase.COLLAPSING or game.is_lost, game.flood_time)
+
+
 func test_thrown_clutter_lands_on_the_floor() -> void:
 	await start(0, ["bowl"], 7)
 	var plant := clutter("plant")

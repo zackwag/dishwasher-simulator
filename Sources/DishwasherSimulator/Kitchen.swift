@@ -34,6 +34,9 @@ final class Kitchen {
     let rack = ModelEntity()
     let door = Entity()
     let machine = Entity()
+    private var tiles = ModelEntity()
+    /// Told when the floor opens up, for whoever draws the reflection lying on it.
+    var onFloorOpened: () -> Void = {}
     /// The water's surface, and the stream from the tap.
     private let water = ModelEntity()
     private let stream = ModelEntity()
@@ -115,6 +118,7 @@ final class Kitchen {
         let floor = box([60, 1, 40], at: [0, -0.5, 0], .floor)
         floor.components.set(Unreflected())
         addSolid(floor, size: [60, 1, 40], group: .floor)
+        tiles = floor
 
         // Matte, or the floor picks up the window's glare from it.
         var tiles = material(.backsplash)
@@ -280,6 +284,13 @@ final class Kitchen {
         stream.isEnabled = isRunning
         stream.position = [spout.x, (spout.y + surface) / 2, spout.z]
         stream.scale.y = spout.y - surface
+    }
+
+    /// Swaps the floor for one with a hole in it.
+    func openFloor() {
+        tiles.model?.mesh = Collapse.floorMesh()
+        tiles.position = .zero
+        onFloorOpened()
     }
 
     /// Pours over the counter's front edge.
