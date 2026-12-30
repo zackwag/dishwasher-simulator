@@ -21,6 +21,7 @@ func _init(kitchen: Kitchen) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(60, 13)
 	var sheet := Shapes.add(kitchen, plane, look, Vector3(0, 0.004, 3.3))
+	kitchen.glare = sheet
 	sheet.layers = Shapes.UNREFLECTED
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

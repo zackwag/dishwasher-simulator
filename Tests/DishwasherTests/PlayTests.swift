@@ -416,6 +416,81 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.penalty, 0)
     }
 
+    func testUntouchedOverflowBringsDownTheFloor() throws {
+        // The 1974 floods the place by itself.
+        try start(.seventies, [.bowl, .pot, .plate], clutterCount: 9)
+        var sounds: [String] = []
+        game.onSound = { sounds.append($0) }
+        game.untilLeak = 0
+        // About 6 s to fill the sink, then a minute of overflow.
+        try run(64)
+        XCTAssertEqual(game.state.phase, .playing)
+        XCTAssertGreaterThan(game.floodTime, 55)
+        XCTAssertTrue(game.collapse.isCracked)
+        try run(4)
+        XCTAssertEqual(game.state.phase, .collapsing, "\(game.floodTime)")
+        let penalty = game.state.penalty
+        try run(4)
+        XCTAssertEqual(game.state.phase, .done)
+        XCTAssertTrue(game.state.isLost)
+        XCTAssertEqual(game.state.penalty, penalty)
+        XCTAssertFalse(game.state.isBursting)
+        XCTAssertFalse(game.isOverflowing)
+        XCTAssertEqual(game.state.note, Deed.collapsed.complaint)
+        XCTAssertTrue(game.state.isRadioDead, "the radio fell too")
+        XCTAssertFalse(sounds.contains("applause"))
+        XCTAssertFalse(game.state.beats(.infinity), "a lost round is never a best time")
+        XCTAssertTrue(game.collapse.hasSettled, "everything fell")
+    }
+
+    func testTurningOffTheTapSavesTheFloor() throws {
+        func turn(_ on: Bool) throws {
+            point(at: Kitchen.faucet + [0, 1, 0.4])
+            try grip(true)
+            try grip(false)
+            XCTAssertEqual(game.state.isFaucetOn, on)
+        }
+        try start(.new, [.bowl])
+        teleport(game.dishes[0].entity, to: Kitchen.rackHome + [-2, 0.7, 1.3], simd_quatf(angle: .pi, axis: [0, 0, 1]))
+        var sounds: [String] = []
+        game.onSound = { sounds.append($0) }
+        try turn(true)
+        try run(35)
+        try turn(false)
+        let damage = game.floodTime
+        XCTAssertGreaterThan(damage, 20)
+        XCTAssertLessThan(damage, 30)
+        XCTAssertTrue(sounds.contains("scratch"))
+        try run(40)
+        XCTAssertEqual(game.state.phase, .playing)
+        XCTAssertEqual(game.floodTime, damage, "a dry floor holds, but doesn't heal")
+
+        // Closing the door in time saves it too.
+        try turn(true)
+        try run(12)
+        XCTAssertTrue(game.isOverflowing)
+        game.floodTime = Collapse.givingWay - 8
+        try shove()
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
+        try run(8)
+        XCTAssertEqual(game.state.phase, .done)
+        XCTAssertFalse(game.state.isLost)
+        XCTAssertTrue(game.state.beats(.infinity))
+    }
+
+    func testFloodDamageAddsUp() throws {
+        try start(.new, [.bowl])
+        let faucet = Kitchen.faucet + [0, 1, 0.4]
+        for seconds: Double in [50, 6, 33] {
+            XCTAssertEqual(game.state.phase, .playing)
+            point(at: faucet)
+            try grip(true)
+            try grip(false)
+            try run(seconds)
+        }
+        XCTAssertTrue(game.state.isLost, "\(game.floodTime)")
+    }
+
     func testThrownClutterLandsOnTheFloor() throws {
         try start(.new, [.bowl], clutterCount: 7)
         var sounds: [String] = []

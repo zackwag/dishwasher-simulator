@@ -95,6 +95,9 @@ final class Reflection {
         sheet.isEnabled = false
         kitchen.root.addChild(sheet)
         relight(kitchen)
+        kitchen.onFloorOpened = { [weak sheet] in
+            sheet?.model?.mesh = Self.sheet(seenFrom: camera, aroundHole: true)
+        }
     }
 
     func relight(_ kitchen: Kitchen) {
@@ -121,15 +124,22 @@ final class Reflection {
 
     /// Covers the visible floor. Each corner's texture coordinate is where the mirrored camera sees it,
     /// which never changes because neither camera moves. The fine grid hides perspective error.
-    private static func sheet(seenFrom camera: PerspectiveCamera) -> MeshResource {
-        let (columns, rows) = (72, 48)
+    private static func sheet(seenFrom camera: PerspectiveCamera, aroundHole: Bool = false) -> MeshResource {
+        let (columns, rows) = (aroundHole ? Collapse.sides : 72, 48)
         let slope = tan(camera.camera.fieldOfViewInDegrees * .pi / 360)
         var points: [simd_float3] = []
         var coordinates: [simd_float2] = []
         var indices: [UInt32] = []
         for row in 0...rows {
             for column in 0...columns {
-                let point: simd_float3 = [Float(column) / Float(columns) * 32 - 16, 0, Float(row) / Float(rows) * 12.4 - 3.2]
+                var point: simd_float3 = [Float(column) / Float(columns) * 32 - 16, 0, Float(row) / Float(rows) * 12.4 - 3.2]
+                if aroundHole {
+                    // Rings instead of rows, from the hole's edge outward. Backward, to face up.
+                    let rim = Collapse.rim(columns - column)
+                    let outward: simd_float3 = normalize(rim - Collapse.center) * 20
+                    let edge: simd_float3 = simd_clamp(Collapse.center + outward, [-16, 0, -3.2], [16, 0, 9.2])
+                    point = rim + (edge - rim) * (Float(row) / Float(rows))
+                }
                 let seen = camera.convert(position: point, from: nil)
                 points.append(point)
                 coordinates.append([seen.x / -seen.z / slope / aspect, seen.y / -seen.z / slope] / 2 + 0.5)

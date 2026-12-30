@@ -12,7 +12,7 @@ struct Input {
 }
 
 struct Snapshot: Equatable {
-    enum Phase { case playing, closing, washing, opening, done }
+    enum Phase { case playing, closing, washing, opening, collapsing, done }
 
     var phase = Phase.playing
     var time: Float = 0
@@ -24,8 +24,12 @@ struct Snapshot: Equatable {
     var isDark = false
     var isRadioDead = false
     var results: [String] = []
+    /// The floor went, so there's no time to record.
+    var isLost = false
     var note = ""
     var total: Float { time + penalty }
+
+    func beats(_ best: Float) -> Bool { !isLost && total < best }
 }
 
 /// One round. Whoever displays `kitchen.root` calls `update` on every `SceneEvents.Update`.
@@ -151,6 +155,9 @@ final class Game {
     private var spray: Entity?
     private(set) var waterDepth = Kitchen.shallow
     private var overflow: Entity?
+    /// Seconds the sink has spent overflowing. Turning it off doesn't dry the floor.
+    var floodTime: Float = 0
+    let collapse: Collapse
     var isOverflowing: Bool { overflow != nil }
     private var darkTime: Float = 0
     private var deeds: Set<Deed> = []
@@ -170,6 +177,7 @@ final class Game {
         self.level = level
         kitchen = Kitchen(level: level)
         hand = Hand(in: kitchen.root)
+        collapse = Collapse(in: kitchen.root)
         untilSlam = level.slamInterval ?? .infinity
         untilLeak = level.leak == nil ? .infinity : .random(in: 8...30)
         var rng = SystemRandomNumberGenerator()
@@ -292,22 +300,35 @@ final class Game {
         case .opening:
             setRack(open: phaseTime / 1.2)
             if phaseTime > 1.2 {
-                enter(.done)
-                let isSpotless = broken == 0 && sparkling.count == items.count
-                if broken > 2 {
-                    deeds.insert(.brokeLots)
-                }
-                state.note = Deed.note(for: deeds, isSpotless: isSpotless)
-                onSound(isSpotless ? "applause" : "gasp")
-                for item in sparkling {
-                    show(Effects.sparkle(), at: item.entity.position(relativeTo: nil), for: 3)
-                }
+                finish()
+            }
+        case .collapsing:
+            collapse.update(dt, kitchen.camera)
+            if phaseTime > 4 {
+                // Someone found the shutoff valve.
+                stopBurst()
+                state.isFaucetOn = false
+                runWater(0)
+                finish()
             }
         case .done:
             break
         }
         for prop in items + junk + falling as [Prop] {
             prop.lastVelocity = velocity(of: prop)
+        }
+    }
+
+    private func finish() {
+        enter(.done)
+        let isSpotless = !state.isLost && broken == 0 && sparkling.count == items.count
+        if broken > 2 {
+            deeds.insert(.brokeLots)
+        }
+        state.note = Deed.note(for: deeds, isSpotless: isSpotless)
+        onSound(isSpotless ? "applause" : "gasp")
+        for item in sparkling {
+            show(Effects.sparkle(), at: item.entity.position(relativeTo: nil), for: 3)
         }
     }
 
@@ -909,12 +930,66 @@ final class Game {
                 deeds.insert(.flooded)
             }
             growPuddle(dt * 0.4)
+            damageFloor(dt)
         } else {
             overflow?.removeFromParent()
             overflow = nil
         }
         skateOnPuddle()
         floatDishes(dt)
+    }
+
+    private func damageFloor(_ dt: Float) {
+        let before = floodTime
+        floodTime += dt
+        if before < Collapse.soft, floodTime >= Collapse.soft {
+            say("The floor feels soft.", for: 5)
+            onSound("scratch")
+        }
+        if before < Collapse.cracking, floodTime >= Collapse.cracking {
+            say("The floor is cracking! Turn the water off!", for: 5)
+            onSound("scratch")
+            onSound("thud")
+        }
+        if floodTime >= Collapse.givingWay {
+            giveWay()
+        } else if floodTime >= Collapse.cracking {
+            collapse.crack(floodTime / Collapse.givingWay)
+        }
+    }
+
+    private func giveWay() {
+        release()
+        reaching = nil
+        isPushing = false
+        hand.marker.isEnabled = false
+        puddle?.removeFromParent()
+        puddle = nil
+        var loose: [Entity] = (items + junk as [Prop]).map(\.entity)
+        let debris = temporary.filter { $0.entity.components[PhysicsBodyComponent.self]?.mode == .dynamic }
+        loose += debris.map(\.entity)
+        temporary.removeAll { scrap in debris.contains { $0.entity === scrap.entity } }
+        // Out of play, so nothing breaks, bounces back or costs anything on the way down.
+        items = []
+        junk = []
+        falling = []
+        collapse.giveWay(kitchen, loose)
+        for z: Float in [-1.5, 0.5, 2.5] {
+            show(Effects.steam(width: Collapse.reach.x * 1.8), at: [Collapse.center.x, 0, z], for: 5)
+        }
+        for _ in 0..<8 {
+            show(Effects.dust(), at: Collapse.center + [.random(in: -6...6), 0.3, .random(in: -2...2)], for: 2)
+        }
+        for sound in ["thud", "plate-break", "glass-break"] {
+            onSound(sound)
+        }
+        // The radio goes down with everything else.
+        state.isRadioDead = true
+        state.isLost = true
+        deeds.insert(.collapsed)
+        state.results = ["Dishes: Downstairs", "Rack: Also downstairs", "Security deposit: Gone"]
+        say("There goes the floor.", for: 4)
+        enter(.collapsing)
     }
 
     private func floatDishes(_ dt: Float) {

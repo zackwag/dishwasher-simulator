@@ -31,6 +31,9 @@ var rack := AnimatableBody3D.new()
 var door := Node3D.new()
 var machine := Node3D.new()
 var environment := Environment.new()
+var tiles: MeshInstance3D
+## The reflection lying on the tiles, if there is one.
+var glare: MeshInstance3D
 var _sun := DirectionalLight3D.new()
 var _sky := PanoramaSkyMaterial.new()
 var _water := MeshInstance3D.new()
@@ -64,6 +67,15 @@ func set_night(is_night: bool) -> void:
 	environment.ambient_light_color = Color(0.25, 0.4, 0.9)
 	environment.ambient_light_energy = 0.35 if is_night else 1.0
 	environment.ambient_light_sky_contribution = 0.35 if is_night else 1.0
+
+
+## Swaps the floor for one with a hole in it.
+func open_floor(mesh: Mesh) -> void:
+	tiles.mesh = mesh
+	tiles.position = Vector3.ZERO
+	if glare:
+		glare.mesh = mesh
+		glare.position *= Vector3.UP
 
 
 func set_water(depth: float, is_running: bool) -> void:
@@ -149,7 +161,7 @@ func _add_solid(size: Vector3, at: Vector3, layer := Prop.Layer.SCENERY) -> void
 
 
 func _add_room() -> void:
-	var tiles := Shapes.add_box(self, Vector3(60, 1, 40), Vector3(0, -0.5, 0), Shapes.surface("floor"))
+	tiles = Shapes.add_box(self, Vector3(60, 1, 40), Vector3(0, -0.5, 0), Shapes.surface("floor"))
 	tiles.layers = Shapes.UNREFLECTED
 	_add_solid(Vector3(60, 1, 40), Vector3(0, -0.5, 0), Prop.Layer.FLOOR)
 

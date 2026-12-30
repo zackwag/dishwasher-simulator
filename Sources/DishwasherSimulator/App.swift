@@ -32,11 +32,12 @@ struct DishwasherApp: App {
 
 struct StickyNote: View {
     let text: String
+    let author: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(text)
-            Text("- your roommate").frame(maxWidth: .infinity, alignment: .trailing)
+            Text("- \(author)").frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.custom("Marker Felt", size: 21))
         .foregroundStyle(.black)
@@ -183,7 +184,7 @@ struct RootView: View {
             if state.phase == .done {
                 HStack(spacing: 32) {
                     results(level)
-                    StickyNote(text: state.note)
+                    StickyNote(text: state.note, author: state.isLost ? "downstairs" : "your roommate")
                 }
                 Spacer()
             } else {
@@ -198,7 +199,8 @@ struct RootView: View {
 
     private func results(_ level: Level) -> some View {
         VStack(spacing: 8) {
-            Text(isRecord ? "New best: \(clock(state.total))" : "Final time: \(clock(state.total))").font(.title.bold())
+            Text(state.isLost ? "The floor gave way" : isRecord ? "New best: \(clock(state.total))" : "Final time: \(clock(state.total))")
+                .font(.title.bold())
             ForEach(Array(state.results.enumerated()), id: \.offset) { Text($1).fontWeight(.regular) }
             HStack {
                 Button("Again") { start(level) }.keyboardShortcut(.defaultAction)
@@ -220,7 +222,7 @@ struct RootView: View {
         next.onSound = { Sounds.play($0) }
         next.onChange = { snapshot in
             if snapshot.phase == .done, state.phase != .done {
-                isRecord = snapshot.total < bestTime(level) ?? .infinity
+                isRecord = snapshot.beats(bestTime(level) ?? .infinity)
                 if isRecord {
                     UserDefaults.standard.set(snapshot.total, forKey: "best.\(level.rawValue)")
                 }

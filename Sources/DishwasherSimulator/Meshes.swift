@@ -56,7 +56,7 @@ func box(
 
 /// Replaces a mesh's texture coordinates with world-sized ones, projected along each vertex's main axis.
 @MainActor
-private func mapped(_ mesh: MeshResource, density: Float, offset: simd_float3) -> MeshResource {
+func mapped(_ mesh: MeshResource, density: Float, offset: simd_float3) -> MeshResource {
     var contents = mesh.contents
     contents.models = MeshModelCollection(contents.models.map { model in
         var model = model

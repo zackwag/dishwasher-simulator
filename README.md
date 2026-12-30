@@ -70,6 +70,7 @@ The hand raises and lowers itself over the counter's edge, the rack and other di
 
 - Everything on the counter can be picked up, thrown, or knocked onto the floor.
 - Leave the faucet running and the sink overflows. Most dishes float, and the puddle is slippery.
+- Let it overflow for a whole minute and the floor gives way. That ends the round, with no time to show for it.
 - There's always a toaster. There's always a sink.
 - The radio is where the music comes from. Drown it, drop it or wash it, and the rest of the round is silent.
 - Anything that fits in the rack can be washed. Dish soap counts as anything.

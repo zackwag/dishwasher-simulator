@@ -7,7 +7,7 @@ signal finished
 ## Someone wants the music on or off.
 signal radio_clicked
 
-enum Phase { PLAYING, CLOSING, WASHING, OPENING, DONE }
+enum Phase { PLAYING, CLOSING, WASHING, OPENING, COLLAPSING, DONE }
 
 ## Slow enough for the hand to keep up.
 const CLOSING_TIME := 2.0
@@ -36,6 +36,8 @@ var is_faucet_on := false
 var is_dark := false
 var is_radio_dead := false
 var results: Array[String] = []
+## The floor went, so there's no time to record.
+var is_lost := false
 var note := ""
 
 var level: Level
@@ -47,11 +49,14 @@ var cat: Cat
 var foam: Foam
 var water_depth := Kitchen.SHALLOW
 var overflow: Node3D
+## Seconds the sink has spent overflowing. Turning it off doesn't dry the floor.
+var flood_time := 0.0
 ## Seconds until the plumbing gives out, if this level's does.
 var until_leak: float
 var until_cat := randf_range(15, 40)
 
 var _hand := Hand.new()
+var _collapse := Collapse.new()
 var _broken := 0
 var _sparkling: Array[Prop] = []
 var _held: Prop
@@ -107,6 +112,7 @@ func _init(which: Level, kinds: Array[DishKind] = [], clutter_count := -1) -> vo
 	kitchen = Kitchen.new(level)
 	add_child(kitchen)
 	add_child(_hand)
+	add_child(_collapse)
 	_until_slam = level.slam_interval
 	until_leak = INF if level.leak == Level.Leak.NONE else randf_range(8, 30)
 
@@ -130,6 +136,10 @@ func _init(which: Level, kinds: Array[DishKind] = [], clutter_count := -1) -> vo
 
 func total() -> float:
 	return time + penalty
+
+
+func beats(best: float) -> bool:
+	return not is_lost and total() < best
 
 
 func _place(prop: Prop, slot: int, height: float) -> void:
@@ -208,13 +218,21 @@ func _physics_process(dt: float) -> void:
 			_set_rack(_phase_time / 1.2)
 			if _phase_time > 1.2:
 				_finish()
+		Phase.COLLAPSING:
+			_collapse.update(dt, kitchen.camera)
+			if _phase_time > 4:
+				# Someone found the shutoff valve.
+				_stop_burst()
+				is_faucet_on = false
+				_run_water(0)
+				_finish()
 	for prop in dishes + clutter + _falling:
 		prop.last_velocity = prop.linear_velocity
 
 
 func _finish() -> void:
 	_enter(Phase.DONE)
-	var is_spotless := _broken == 0 and _sparkling.size() == dishes.size()
+	var is_spotless := not is_lost and _broken == 0 and _sparkling.size() == dishes.size()
 	if _broken > 2:
 		_deeds[Deed.BROKE_LOTS] = true
 	note = Deed.note(_deeds, is_spotless)
@@ -640,11 +658,61 @@ func _run_water(dt: float) -> void:
 			_say("The sink is overflowing!")
 			_deeds[Deed.FLOODED] = true
 		_grow_puddle(dt * 0.4)
+		_damage_floor(dt)
 	elif overflow:
 		overflow.queue_free()
 		overflow = null
 	_skate_on_puddle()
 	_float_dishes(dt)
+
+
+func _damage_floor(dt: float) -> void:
+	var before := flood_time
+	flood_time += dt
+	if before < Collapse.SOFT and flood_time >= Collapse.SOFT:
+		_say("The floor feels soft.", 5)
+		sounded.emit("scratch")
+	if before < Collapse.CRACKING and flood_time >= Collapse.CRACKING:
+		_say("The floor is cracking! Turn the water off!", 5)
+		sounded.emit("scratch")
+		sounded.emit("thud")
+	if flood_time >= Collapse.GIVING_WAY:
+		_give_way()
+	elif flood_time >= Collapse.CRACKING:
+		_collapse.crack(flood_time / Collapse.GIVING_WAY)
+
+
+func _give_way() -> void:
+	_release()
+	_reaching = null
+	_is_pushing = false
+	_hand.marker.hide()
+	_puddle.queue_free()
+	_puddle = null
+	var loose: Array[Node3D] = []
+	loose.assign(dishes + clutter)
+	for node: Node in _temporary.keys():
+		if node is RigidBody3D:
+			_temporary.erase(node)
+			loose.append(node)
+	# Out of play, so nothing breaks, bounces back or costs anything on the way down.
+	dishes.clear()
+	clutter.clear()
+	_falling.clear()
+	_collapse.give_way(kitchen, loose)
+	for z: float in [-1.5, 0.5, 2.5]:
+		_show(Effects.steam(Collapse.REACH.x * 1.8), Vector3(Collapse.CENTER.x, 0, z), 5)
+	for i in 8:
+		_show(Effects.dust(), Collapse.CENTER + Vector3(randf_range(-6, 6), 0.3, randf_range(-2, 2)), 2)
+	for sound: String in ["thud", "plate-break", "glass-break"]:
+		sounded.emit(sound)
+	# The radio goes down with everything else.
+	is_radio_dead = true
+	is_lost = true
+	_deeds[Deed.COLLAPSED] = true
+	results = ["Dishes: Downstairs", "Rack: Also downstairs", "Security deposit: Gone"]
+	_say("There goes the floor.", 4)
+	_enter(Phase.COLLAPSING)
 
 
 func _float_dishes(dt: float) -> void:

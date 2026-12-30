@@ -1,9 +1,10 @@
 class_name Deed
 ## Things your roommate will bring up, worst first.
 
-enum { ZAPPED, FOAMED, WASHED_TOASTER, KILLED_RADIO, WASHED_PLANT, WASHED_JUNK, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, LEFT_SOME_OUT, BLAMED_CAT }
+enum { COLLAPSED, ZAPPED, FOAMED, WASHED_TOASTER, KILLED_RADIO, WASHED_PLANT, WASHED_JUNK, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, LEFT_SOME_OUT, BLAMED_CAT }
 
 const COMPLAINTS: Array[String] = [
+	"Your dishes are in my bathtub. I was in my bathtub.",
 	"We need to talk about the toaster.",
 	"Dish soap is NOT dishwasher soap.",
 	"You washed the toaster. Why did you wash the toaster?",
@@ -21,6 +22,9 @@ const COMPLAINTS: Array[String] = [
 
 ## `deeds` is used as a set.
 static func note(deeds: Dictionary, is_spotless: bool) -> String:
+	if deeds.has(COLLAPSED):
+		# From the neighbor, who only has the one complaint.
+		return COMPLAINTS[COLLAPSED]
 	var done := range(COMPLAINTS.size()).filter(func(deed: int) -> bool: return deeds.has(deed))
 	if done.is_empty():
 		return "Whoa. Who are you and what did you do with my roommate?" if is_spotless else "These are still dirty. Again."
