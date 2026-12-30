@@ -63,10 +63,15 @@ enum Music {
         player?.stop()
         player = Assets.url(song.rawValue, "m4a").flatMap { try? AVAudioPlayer(contentsOf: $0) }
         player?.numberOfLoops = -1
-        player?.volume = 0.35
+        updateVolume()
         if wasPlaying {
             player?.play()
         }
+    }
+
+    /// Kept under the effects.
+    static func updateVolume() {
+        player?.volume = Volume.saved(Volume.music) * 0.7
     }
 
     static func setPlaying(_ isPlaying: Bool) {
@@ -101,7 +106,6 @@ enum Music {
 
 @MainActor
 enum Sounds {
-    private static let volume: Float = 0.5
     /// Evens out the loudest recordings.
     static let trims: [String: Float] = ["meow": 0.55, "plate-break": 0.65, "gasp": 0.75, "glass-break": 0.85, "scratch": 0.85]
     private static var playing: [AVAudioPlayer] = []
@@ -113,7 +117,7 @@ enum Sounds {
 
     static func setWater(volume: Float) {
         if volume > 0 {
-            spray?.volume = volume * Self.volume
+            spray?.volume = volume * Volume.saved(Volume.effects)
             spray?.play()
         } else {
             spray?.stop()
@@ -122,7 +126,7 @@ enum Sounds {
 
     /// Plays a bundled recording, or failing that a macOS system sound.
     static func play(_ name: String, volume: Float = 1) {
-        let loudness = volume * Self.volume * trims[name, default: 1]
+        let loudness = volume * Volume.saved(Volume.effects) * trims[name, default: 1]
         guard let url = Assets.url(name, "m4a"), let player = try? AVAudioPlayer(contentsOf: url) else {
             // Copied because a shared NSSound won't overlap itself.
             let sound = NSSound(named: name)?.copy() as? NSSound

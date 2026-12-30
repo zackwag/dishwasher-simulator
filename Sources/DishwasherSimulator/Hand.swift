@@ -8,6 +8,7 @@ final class Hand {
 
     static let gripOffset: simd_float3 = [0, -0.35, -0.3]
 
+    let speed: HandSpeed
     let palm: ModelEntity
     let arm = box([0.6, 34, 0.6], .knit, tint: NSColor(red: 0.72, green: 0.2, blue: 0.2, alpha: 1), corner: 0.3)
     let marker = ModelEntity(mesh: torus(radius: 0.35, pipe: 0.04), materials: [UnlitMaterial(color: .systemYellow)])
@@ -22,7 +23,8 @@ final class Hand {
         didSet { [palm, arm, marker].forEach { $0.isEnabled = isEnabled } }
     }
 
-    init(in root: Entity) {
+    init(in root: Entity, speed: HandSpeed) {
+        self.speed = speed
         let skin = NSColor(red: 0.8, green: 0.55, blue: 0.42, alpha: 1)
         marker.components.set(DynamicLightShadowComponent(castsShadow: false))
         marker.components.set(Unreflected())
@@ -52,15 +54,14 @@ final class Hand {
     func drive(to target: simd_float3, orientation: simd_quatf, gripping: Bool, isCarrying: Bool, dt: Float) {
         clock += dt
         let tremble = simd_float3(sin(clock * 2.3), sin(clock * 3.1), cos(clock * 1.7)) * 0.12
-        var wanted = (target + tremble - palm.position) * 12
-        // Any faster and a dish falls so far behind that it slips out.
-        let limit: Float = isCarrying ? 15 : 40
+        var wanted = (target + tremble - palm.position) * speed.chase
+        let limit = speed.limit(isCarrying: isCarrying)
         if length(wanted) > limit {
             wanted = normalize(wanted) * limit
         }
         let velocity = palm.physicsMotion?.linearVelocity ?? .zero
         palm.physicsMotion = PhysicsMotionComponent(
-            linearVelocity: velocity + (wanted - velocity) * (1 - exp(-30 * dt)),
+            linearVelocity: velocity + (wanted - velocity) * (1 - exp(-speed.response * dt)),
             angularVelocity: rotationVector(from: palm.orientation, to: orientation) * 8
         )
 

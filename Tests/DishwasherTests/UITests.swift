@@ -13,7 +13,7 @@ final class UITests: XCTestCase {
         let texts: [String]
     }
 
-    private static let settings = ["music", "song", "night", "achievements"] + Level.allCases.flatMap { ["best.\($0.rawValue)", "points.\($0.rawValue)"] }
+    private static let settings = ["music", "song", "night", "achievements", HandSpeed.key, Volume.effects, Volume.music] + Level.allCases.flatMap { ["best.\($0.rawValue)", "points.\($0.rawValue)"] }
     private let defaults = UserDefaults.standard
     private var saved: [String: Any] = [:]
     private var window: NSWindow!
@@ -121,6 +121,13 @@ final class UITests: XCTestCase {
     private func tap(_ name: String) throws {
         try key(name, isDown: true)
         try key(name, isDown: false)
+    }
+
+    /// Leaves a round by way of the options.
+    private func quit() throws {
+        try tap("\u{1b}")
+        try wait("the options") { shows("Paused") }
+        try press("Quit to Menu")
     }
 
     private func mouse(_ type: NSEvent.EventType, at spot: simd_float3, in game: Game) throws {
@@ -235,7 +242,7 @@ final class UITests: XCTestCase {
             let game = try start(level)
             XCTAssertEqual(game.level, level)
             XCTAssert(shows(level.rawValue) && !shows("Plates go on edge"), "the menu should make way for the round")
-            try tap("\u{1b}")
+            try quit()
             try wait("the menu") { shows("Plates go on edge") }
             XCTAssertNil(find(InputView.self))
         }
@@ -272,7 +279,7 @@ final class UITests: XCTestCase {
         try tap("n")
         try tap("n")
         try tap("b")
-        try tap("\u{1b}")
+        try quit()
         try wait("the next song") { shows(Song.allCases[1].title) }
         XCTAssert(shows("Pause"))
     }
@@ -316,6 +323,7 @@ final class UITests: XCTestCase {
         XCTAssertFalse(game.state.note.isEmpty)
         XCTAssert(shows(game.state.note), "the roommate should leave the note")
         XCTAssert(shows("\(game.state.points) points"))
+        XCTAssert(shows("Hand: Very snappy"))
         for line in game.state.results {
             XCTAssert(shows(line), line)
         }
@@ -342,6 +350,58 @@ final class UITests: XCTestCase {
         XCTAssertFalse(shows("Final time"))
     }
 
+    func testEscapePausesTheRound() throws {
+        try launch()
+        let game = try start(.new)
+        try tap("\u{1b}")
+        try wait("the options") { shows("Paused") }
+        XCTAssert(game.isPaused)
+        try press("Resume")
+        try wait("the round") { !shows("Paused") }
+        XCTAssertFalse(game.isPaused)
+        XCTAssert(self.game === game)
+    }
+
+    func testANewHandSpeedWaitsForTheNextRound() throws {
+        try launch()
+        let game = try start(.new)
+        XCTAssertEqual(game.speed, .verySnappy)
+        try tap("\u{1b}")
+        try wait("the options") { shows("Paused") }
+        defaults.set(HandSpeed.sluggish.rawValue, forKey: HandSpeed.key)
+        try press("Resume")
+        try wait("the question") { shows("Restart with the new hand speed?") }
+        XCTAssert(game.isPaused)
+        try press("Keep Playing")
+        try wait("the round") { !game.isPaused }
+        XCTAssertEqual(game.speed, .verySnappy)
+
+        // Only asks again after another change.
+        try tap("\u{1b}")
+        try wait("the options") { shows("Paused") }
+        try press("Resume")
+        try wait("the round") { !game.isPaused }
+        try tap("\u{1b}")
+        try wait("the options") { shows("Paused") }
+        defaults.set(HandSpeed.butterfingers.rawValue, forKey: HandSpeed.key)
+        try press("Resume")
+        try wait("the question") { shows("Restart with the new hand speed?") }
+        try press("Restart")
+        let next = try nextRound(after: game)
+        XCTAssertEqual(next.speed, .butterfingers)
+        XCTAssertFalse(next.isPaused)
+        XCTAssertFalse(shows("Restart with the new hand speed?"))
+    }
+
+    func testOptionsOpenFromTheMenu() throws {
+        try launch()
+        try press("Options")
+        try wait("the options") { shows("Hand speed") }
+        XCTAssertFalse(shows("Resume"))
+        try press("Done")
+        try wait("the menu") { !shows("Hand speed") }
+    }
+
     func testAchievementsPopUpAndAreListed() throws {
         try launch()
         let game = try start(.new)
@@ -349,7 +409,7 @@ final class UITests: XCTestCase {
         try bathe(game)
         try run(0.5)
         try wait("the pop-up") { shows("Achievement: Bath Bomb") }
-        try tap("\u{1b}")
+        try quit()
         try wait("the count") { shows("Achievements 1/12") }
         try press("Achievements")
         try wait("the list") { shows(Achievement.bathBomb.how) }

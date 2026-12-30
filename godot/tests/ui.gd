@@ -106,6 +106,12 @@ func start(level: Level) -> void:
 	main._game.until_leak = INF
 
 
+## Leaves a round by way of the options.
+func quit_round() -> void:
+	await press(KEY_ESCAPE)
+	await click(button("Quit to Menu"))
+
+
 ## Puts every dish in the rack and shoves it shut with the mouse.
 func finish_round() -> void:
 	var game := main._game
@@ -148,8 +154,8 @@ func test_level_buttons_start_their_level() -> void:
 		check(level.name in words() and not "Plates go on edge" in words(), "the menu should make way for the round")
 		await run(1)
 		check("0:01" in words(), "the clock should run")
-		await press(KEY_ESCAPE)
-		check(main._game == null and "Plates go on edge" in words(), "Esc should return to the menu")
+		await quit_round()
+		check(main._game == null and "Plates go on edge" in words(), "back to the menu")
 
 
 func test_restart_deals_new_dishes() -> void:
@@ -233,6 +239,7 @@ func test_results_and_a_new_best() -> void:
 	check("New best" in words() and Main._clock(total) in words(), words())
 	check(main._game.note != "" and main._game.note in words(), "the roommate should leave the note")
 	check("%d points" % main._game.points() in words(), words())
+	check("Hand: Very snappy" in words())
 	for line in main._game.results:
 		check(line in words(), line)
 	check(is_equal_approx(Settings._load().get_value("game", key), total), "should be saved")
@@ -255,6 +262,64 @@ func test_a_slower_round_is_no_record() -> void:
 	check(main._game.time < 0.5 and not "Final time" in words(), "a fresh round")
 
 
+func test_escape_pauses_the_round() -> void:
+	await launch()
+	await start(Level.ALL[0])
+	var game := main._game
+	var pot := game.dishes[0]
+	pot.teleport(Vector3(-9, 9, 3))
+	await run(0.3)
+	await press(KEY_ESCAPE)
+	check("Paused" in words())
+	var spot := pot.position
+	var time := game.time
+	var falling := pot.linear_velocity.y
+	await run(1)
+	check(pot.position == spot and game.time == time and falling < -1, "nothing should move")
+	await press(KEY_ESCAPE)
+	check(not "Paused" in words() and main._game == game)
+	await run(1)
+	check(pot.position != spot and game.time > time, "and then carry on")
+
+
+func test_a_new_hand_speed_waits_for_the_next_round() -> void:
+	await launch()
+	await start(Level.ALL[0])
+	var game := main._game
+	check(Hand.SPEEDS[game.speed].name == "Very snappy")
+	await press(KEY_ESCAPE)
+	Settings.write("hand speed", "Sluggish")
+	await click(button("Resume"))
+	check("Restart with the new hand speed?" in words() and paused, words())
+	await click(button("Keep Playing"))
+	check(main._game == game and game.speed == 2 and not paused)
+
+	# Only asks again after another change.
+	await press(KEY_ESCAPE)
+	await click(button("Resume"))
+	check(not main._options.visible)
+	await press(KEY_ESCAPE)
+	Settings.write("hand speed", "Butterfingers")
+	await click(button("Resume"))
+	await click(button("Restart"))
+	check(main._game != game and Hand.SPEEDS[main._game.speed].name == "Butterfingers" and not paused)
+	check(not main._options.visible)
+
+
+func test_options_on_the_menu() -> void:
+	await launch({"music volume": 0.2, "hand speed": "Snappy"})
+	check(is_equal_approx(main._jukebox._music.volume_linear, 0.14))
+	await click(button("Options"))
+	check("Hand speed" in words() and not "Resume" in words())
+	check(main._options._speed_picker.text == "Snappy" and is_equal_approx(main._options._music.value, 0.2))
+	var slider := main._options._music.get_global_rect()
+	await mouse(Vector2(slider.end.x - 2, slider.get_center().y), true)
+	await mouse(Vector2(slider.end.x - 2, slider.get_center().y), false)
+	check(main._jukebox._music.volume_linear > 0.6 and Settings.read("music volume", 0.0) > 0.9, "the slider should turn it up")
+	await click(button("Done"))
+	check(not main._options.visible)
+
+
 func test_achievements_pop_up_and_are_listed() -> void:
 	await launch()
 	await start(Level.ALL[0])
@@ -265,7 +330,7 @@ func test_achievements_pop_up_and_are_listed() -> void:
 	main._game.clutter[0].teleport(Kitchen.SINK_FLOOR + Vector3(0, 1, 0))
 	await run(0.5)
 	check("Achievement: Bath Bomb" in words(), words())
-	await press(KEY_ESCAPE)
+	await quit_round()
 	await click(button("Achievements 1/12"))
 	check(Achievement.HOW[Achievement.BATH_BOMB] in words(), words())
 	check("Full Set" in words() and not Achievement.HOW[Achievement.FULL_SET] in words())

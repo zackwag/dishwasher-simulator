@@ -8,15 +8,20 @@ struct DishwasherApp: App {
     @AppStorage("music") private var isMusicOn = true
     @AppStorage("song") private var song = Song.buySomething
     @AppStorage("night") private var isNight = false
+    @AppStorage(Volume.music) private var musicVolume = Volume.standard
 
     var body: some SwiftUI.Scene {
         Window("Dishwasher Simulator", id: "main") {
             RootView().frame(minWidth: 960, minHeight: 600)
                 .onChange(of: song, initial: true) { Music.select(song) }
                 .onChange(of: isMusicOn, initial: true) { Music.setPlaying(isMusicOn) }
+                .onChange(of: musicVolume) { Music.updateVolume() }
         }
         .defaultSize(width: 1280, height: 800)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Options…") { NotificationCenter.default.post(name: .showOptions, object: nil) }.keyboardShortcut(",")
+            }
             CommandGroup(before: .toolbar) {
                 Toggle("Dark Mode", isOn: $isNight).keyboardShortcut("l", modifiers: [])
             }
@@ -131,19 +136,31 @@ struct RootView: View {
     /// Waiting to pop up, one at a time.
     @State private var popups: [Achievement] = []
     @State private var isListing = false
+    @State private var isShowingOptions = false
+    @State private var isAskingToRestart = false
+    /// The speed when the options opened, to tell whether it changed.
+    @State private var oldSpeed = HandSpeed.verySnappy
     @AppStorage("music") private var isMusicOn = true
     @AppStorage("song") private var song = Song.buySomething
     @AppStorage("night") private var isNight = false
 
     var body: some View {
-        content.onChange(of: waterVolume) { Sounds.setWater(volume: $1) }
+        content.disabled(isShowingOptions)
+            .overlay {
+                if isShowingOptions {
+                    options
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .showOptions)) { _ in showOptions() }
+            .onChange(of: isShowingOptions) { game?.isPaused = $1 }
+            .onChange(of: waterVolume) { Sounds.setWater(volume: $1) }
             .onChange(of: game != nil && state.isRadioDead) { Music.isRadioDead = $1 }
             .onChange(of: isMusicOn) { game?.isRadioOn = $1 }
             .onChange(of: game == nil) { popups = [] }
     }
 
     private var waterVolume: Float {
-        if game == nil {
+        if game == nil || isShowingOptions {
             return 0
         }
         return state.isBursting ? 0.5 : state.isFaucetOn ? 0.25 : 0
@@ -152,7 +169,7 @@ struct RootView: View {
     @ViewBuilder
     private var content: some View {
         if let game {
-            GameView(game: game, onExit: { self.game = nil }, onRestart: { start(game.level) })
+            GameView(game: game, isPaused: isShowingOptions, onExit: leave, onRestart: { start(game.level) })
                 .id(ObjectIdentifier(game))
                 .overlay {
                     // A single fade each way: flickering lights could trigger seizures.
@@ -175,6 +192,59 @@ struct RootView: View {
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(red: 0.96, green: 0.86, blue: 0.68))
+        }
+    }
+
+    private var options: some View {
+        ZStack {
+            Color.black.opacity(0.4).ignoresSafeArea()
+            Group {
+                if isAskingToRestart, let game {
+                    RestartCard(old: game.speed, new: HandSpeed.saved, onRestart: { start(game.level) }, onKeep: hideOptions)
+                } else {
+                    OptionsCard(isMidRound: isMidRound, onClose: closeOptions, onRestart: { game.map { start($0.level) } }) {
+                        game = nil
+                        hideOptions()
+                    }
+                }
+            }
+            .foregroundStyle(.black)
+            .buttonStyle(.bordered)
+            .padding(28)
+            .background(Color(red: 0.96, green: 0.86, blue: 0.68), in: RoundedRectangle(cornerRadius: 16))
+            .environment(\.colorScheme, .light)
+        }
+    }
+
+    private var isMidRound: Bool { game != nil && state.phase != .done }
+
+    private func showOptions() {
+        if !isShowingOptions {
+            oldSpeed = HandSpeed.saved
+            isShowingOptions = true
+        }
+    }
+
+    private func closeOptions() {
+        // A round keeps the hand it started with, so its results mean something.
+        if isMidRound, HandSpeed.saved != oldSpeed, HandSpeed.saved != game?.speed {
+            isAskingToRestart = true
+        } else {
+            hideOptions()
+        }
+    }
+
+    private func hideOptions() {
+        isShowingOptions = false
+        isAskingToRestart = false
+    }
+
+    /// Pauses a round, or goes back to the menu from a finished one.
+    private func leave() {
+        if isMidRound {
+            showOptions()
+        } else {
+            game = nil
         }
     }
 
@@ -209,11 +279,12 @@ struct RootView: View {
                     .labelStyle(.iconOnly)
                 SongPicker(song: $song).frame(width: 360)
                 Button("Achievements \(Achievement.earned.count)/\(Achievement.allCases.count)") { isListing = true }
+                Button("Options", action: showOptions)
             }
             Text("""
             Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
             A / D: roll wrist   W / S: tilt wrist   To close: grab the front edge of the rack and push it in
-            M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu
+            M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: pause and options
             """)
             .multilineTextAlignment(.center)
             Text("Plates go on edge. Everything else goes face down.").bold()
@@ -256,7 +327,7 @@ struct RootView: View {
                 }
                 Spacer()
             } else {
-                Text("Hold click to grab   A/D roll   W/S tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu")
+                Text("Hold click to grab   A/D roll   W/S tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc pause")
             }
         }
         .foregroundStyle(isNight ? .white : .black)
@@ -273,6 +344,9 @@ struct RootView: View {
             if let score = state.score {
                 Text(score.sum).font(.callout)
             }
+            if let game {
+                Text("Hand: \(game.speed.rawValue)").font(.callout)
+            }
             VStack(spacing: 4) {
                 ForEach(Array(state.results.enumerated()), id: \.offset) { Text($1).fontWeight(.regular) }
             }
@@ -288,7 +362,8 @@ struct RootView: View {
     }
 
     private func start(_ level: Level) {
-        let next = Game(level: level)
+        let next = Game(level: level, speed: HandSpeed.saved)
+        hideOptions()
         state = Snapshot()
         isRecord = false
         isPointsRecord = false
@@ -337,6 +412,7 @@ func clock(_ seconds: Float) -> String {
 
 struct GameView: View {
     let game: Game
+    let isPaused: Bool
     let onExit: () -> Void
     let onRestart: () -> Void
     @State private var frames: EventSubscription?
@@ -369,7 +445,7 @@ struct GameView: View {
             reflection = nil
             game.kitchen.root.removeFromParent()
         }
-        .overlay { InputLayer(game: game, onExit: onExit, onRestart: onRestart) }
+        .overlay { InputLayer(game: game, isPaused: isPaused, onExit: onExit, onRestart: onRestart) }
     }
 
     private func setNight(_ content: inout RealityViewCameraContent) {
@@ -382,6 +458,7 @@ struct GameView: View {
 
 struct InputLayer: NSViewRepresentable {
     let game: Game
+    let isPaused: Bool
     let onExit: () -> Void
     let onRestart: () -> Void
 
@@ -393,12 +470,19 @@ struct InputLayer: NSViewRepresentable {
         return view
     }
 
-    func updateNSView(_ view: InputView, context: Context) {}
+    func updateNSView(_ view: InputView, context: Context) {
+        if view.isPaused, !isPaused {
+            // The options had the keyboard.
+            view.window?.makeFirstResponder(view)
+        }
+        view.isPaused = isPaused
+    }
 }
 
 /// An invisible layer over the scene that turns AppKit events into `Input`.
 final class InputView: NSView {
     weak var game: Game?
+    var isPaused = false
     var onExit: () -> Void = {}
     var onRestart: () -> Void = {}
 
@@ -449,7 +533,7 @@ final class InputView: NSView {
             super.keyDown(with: event)
             return
         }
-        if event.isARepeat {
+        if event.isARepeat || isPaused {
             return
         }
         if "mnb".contains(key), let game, game.state.isRadioDead {

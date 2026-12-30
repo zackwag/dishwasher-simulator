@@ -618,6 +618,7 @@ func test_achievements_pop_up_and_get_listed() -> void:
 	main._game._deeds[Deed.KILLED_RADIO] = true
 	await run(0.1)
 	press(KEY_ESCAPE)
+	main._options.quit.emit()
 	check(main._menu.visible and main._list_button.text == "Achievements 3/12", main._list_button.text)
 	main._list_button.pressed.emit()
 	check(main._list.visible and not main._menu.visible)
