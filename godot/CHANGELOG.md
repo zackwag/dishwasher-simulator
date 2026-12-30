@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.3.1...windows-v0.4.0) (2026-12-30)
+
+
+### Features
+
+* add a Linux build ([#14](https://github.com/zackwag/dishwasher-simulator/issues/14)) ([c3e9e76](https://github.com/zackwag/dishwasher-simulator/commit/c3e9e76a7304192357c04d20af77b42c758d5e3a))
+
 ## [0.3.1](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.3.0...windows-v0.3.1) (2026-12-30)
 
 
