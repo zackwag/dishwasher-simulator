@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.10.1...windows-v0.11.0) (2026-12-30)
+
+
+### Features
+
+* speed up the hand and tilt with W and S ([#42](https://github.com/zackwag/dishwasher-simulator/issues/42)) ([832ebd6](https://github.com/zackwag/dishwasher-simulator/commit/832ebd64e3c6ef322a98c0dcd16eec7cf7410d45))
+
 ## [0.10.1](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.10.0...windows-v0.10.1) (2026-12-30)
 
 
