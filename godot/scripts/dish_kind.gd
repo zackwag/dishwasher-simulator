@@ -9,7 +9,7 @@ static var ALL: Array[DishKind] = [
 	DishKind.new("mug", {radius = 0.5, base_radius = 0.48, height = 1.0, mass = 0.6, breaking_speed = 10.5, footprint = 1.1}),
 	DishKind.new("glass", {radius = 0.42, base_radius = 0.34, height = 1.4, mass = 0.4, breaking_speed = 9.0, footprint = 0.8}),
 	DishKind.new("pot", {radius = 1.05, base_radius = 1.0, height = 1.0, mass = 2.0, footprint = 5.5, handle_tip = Vector3(2.35, 0.3, 0)}),
-	DishKind.new("sheet pan", {radius = 1.6, base_radius = 1.6, height = 0.16, mass = 1.2, footprint = 2.2, is_flat = true}),
+	DishKind.new("sheet pan", {radius = 1.6, base_radius = 1.0, height = 0.16, mass = 1.2, footprint = 2.2, is_flat = true}),
 ]
 
 var name: String

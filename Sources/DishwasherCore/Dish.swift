@@ -24,7 +24,7 @@ public enum DishKind: String, CaseIterable, Sendable {
         case .mug: 0.48
         case .glass: 0.34
         case .pot: 1.0
-        case .sheetPan: 1.6
+        case .sheetPan: 1.0
         }
     }
 

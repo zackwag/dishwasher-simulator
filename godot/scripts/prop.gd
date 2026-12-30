@@ -47,6 +47,7 @@ static func make_clutter(kind: ClutterKind) -> Prop:
 
 func _finish(bounce: float) -> void:
 	add_child(visual)
+	visual.add_child(_gunk)
 	physics_material_override = PhysicsMaterial.new()
 	physics_material_override.friction = 0.5
 	physics_material_override.bounce = bounce
@@ -178,7 +179,6 @@ func _build_dish() -> void:
 		var blob := Shapes.add(_gunk, Shapes.sphere(base * randf_range(0.12, 0.3)), grime,
 			Vector3(cos(i * 1.3) * spread, -h + 0.09, sin(i * 1.3) * spread))
 		blob.scale.y = 0.2
-	visual.add_child(_gunk)
 
 
 ## Cups stay hollow so they can nest, swallow tines, and get stuck on things.
