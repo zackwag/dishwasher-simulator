@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.5.0...windows-v0.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* correct the clock's rounding and stray grime ([#16](https://github.com/zackwag/dishwasher-simulator/issues/16)) ([7f532f5](https://github.com/zackwag/dishwasher-simulator/commit/7f532f5d986ee332159e3d5f75cce204a8974a3e))
+
 ## [0.5.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.4.0...windows-v0.5.0) (2026-12-30)
 
 
