@@ -11,6 +11,7 @@ const SONGS := {
 	"funked-up": "Funked Up",
 }
 
+## Where both sliders start.
 const VOLUME := 0.5
 ## Evens out the loudest recordings.
 const TRIMS := {"meow": 0.55, "plate-break": 0.65, "gasp": 0.75, "glass-break": 0.85, "scratch": 0.85}
@@ -35,7 +36,7 @@ var is_radio_dead := false:
 
 
 func _ready() -> void:
-	_music.volume_linear = 0.35
+	update_volume()
 	add_child(_music)
 	_water.stream = _looping("spray")
 	add_child(_water)
@@ -49,6 +50,11 @@ func _process(dt: float) -> void:
 		_hush -= dt
 		if _hush <= 0:
 			_music.stream_paused = not is_playing
+
+
+## Kept under the effects.
+func update_volume() -> void:
+	_music.volume_linear = Settings.read("music volume", VOLUME) * 0.7
 
 
 func select(next: String) -> void:
@@ -76,7 +82,7 @@ func toggle_playing() -> void:
 
 func set_water(volume: float) -> void:
 	if volume > 0:
-		_water.volume_linear = volume * VOLUME
+		_water.volume_linear = volume * Settings.read("effects volume", VOLUME)
 	if _water.playing != (volume > 0):
 		_water.playing = volume > 0
 
@@ -90,7 +96,7 @@ func play(sound: String, volume := 1.0) -> void:
 		await get_tree().create_timer(0.35).timeout
 	var player := AudioStreamPlayer.new()
 	player.stream = load("res://audio/%s.ogg" % sound)
-	player.volume_linear = volume * VOLUME * TRIMS.get(sound, 1.0)
+	player.volume_linear = volume * Settings.read("effects volume", VOLUME) * TRIMS.get(sound, 1.0)
 	player.finished.connect(player.queue_free)
 	add_child(player)
 	player.play()

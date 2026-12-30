@@ -55,11 +55,18 @@ Mac releases need these repository secrets: `CERTIFICATE_P12` (a Developer ID Ap
 | N / B | Next or previous song |
 | L | Dark mode, for the whole outdoors |
 | R | Restart with new dishes |
-| Esc | Menu |
+| Esc | Pause, for the options or the menu |
 
 Pick a song on the start screen, or any time from the Music menu.
 
 The hand raises and lowers itself over the counter's edge, the rack and other dishes, but not over clutter: steer around that or plow through. The yellow ring shows what's directly under your fingers.
+
+## Options
+
+Press Esc during a round, or the Options button on the start screen.
+
+- **Effects and Music:** how loud each one is.
+- **Hand speed:** Sluggish, Snappy, Very snappy or Butterfingers, which drops any dish you swing too fast. The results say which one you played with, so a change waits for the next round.
 
 ## Rules
 

@@ -61,6 +61,12 @@ var until_leak: float
 var until_cat := randf_range(15, 40)
 
 var _hand := Hand.new()
+## Set before the round starts. Its results name it.
+var speed: int:
+	get:
+		return _hand.speed
+	set(choice):
+		_hand.speed = choice
 var _collapse := Collapse.new()
 var _broken := 0
 var _sparkling: Array[Prop] = []

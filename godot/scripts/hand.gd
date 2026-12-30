@@ -4,8 +4,18 @@ extends Node3D
 ## Only a held dish hits things. A solid hand sweeping the sink would smash everything in it.
 
 const START := Vector3(0, 7, -2)
+## How hard it chases its target, how fast it gets up to speed, and its limits when empty and when carrying.
+## Much over 15 and a dish falls so far behind that it slips out, which is the point of butterfingers.
+const SPEEDS: Array[Dictionary] = [
+	{name = "Sluggish", chase = 6, response = 9, limit = 15, carrying = 15},
+	{name = "Snappy", chase = 10, response = 20, limit = 30, carrying = 15},
+	{name = "Very snappy", chase = 12, response = 30, limit = 40, carrying = 15},
+	{name = "Butterfingers", chase = 10, response = 20, limit = 30, carrying = 30},
+]
+const DEFAULT_SPEED := 2
 const GRIP_OFFSET := Vector3(0, -0.35, -0.3)
 
+var speed := DEFAULT_SPEED
 var palm := Node3D.new()
 var marker: MeshInstance3D
 var _arm: MeshInstance3D
@@ -36,6 +46,13 @@ func _init() -> void:
 	marker.layers = Shapes.UNREFLECTED
 
 
+## The player's choice, as an index into SPEEDS.
+static func saved_speed() -> int:
+	var title: String = Settings.read("hand speed", "")
+	var found := SPEEDS.find_custom(func(choice: Dictionary) -> bool: return choice.name == title)
+	return DEFAULT_SPEED if found < 0 else found
+
+
 ## Where the fingers close.
 func grip_point() -> Vector3:
 	return palm.position + palm.quaternion * GRIP_OFFSET
@@ -44,9 +61,9 @@ func grip_point() -> Vector3:
 func drive(target: Vector3, turn: Quaternion, is_gripping: bool, is_carrying: bool, dt: float) -> void:
 	_clock += dt
 	var tremble := Vector3(sin(_clock * 2.3), sin(_clock * 3.1), cos(_clock * 1.7)) * 0.12
-	# Any faster and a dish falls so far behind that it slips out.
-	var wanted := ((target + tremble - palm.position) * 12).limit_length(15 if is_carrying else 40)
-	_velocity += (wanted - _velocity) * (1 - exp(-30 * dt))
+	var feel := SPEEDS[speed]
+	var wanted: Vector3 = ((target + tremble - palm.position) * feel.chase).limit_length(feel.carrying if is_carrying else feel.limit)
+	_velocity += (wanted - _velocity) * (1 - exp(-feel.response * dt))
 	palm.position += _velocity * dt
 	palm.quaternion = palm.quaternion.slerp(turn, minf(8 * dt, 1)).normalized()
 

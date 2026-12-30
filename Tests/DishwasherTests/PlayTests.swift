@@ -146,6 +146,26 @@ final class PlayTests: XCTestCase {
         }
     }
 
+    func testPausingStopsAFallingDishAndResumingLetsItCarryOn() throws {
+        try start(.new, [.pot])
+        let pot = game.dishes[0].entity
+        teleport(pot, to: [-9, 9, 3])
+        try run(0.3)
+        let falling = try XCTUnwrap(pot.physicsMotion).linearVelocity
+        XCTAssertLessThan(falling.y, -1)
+        game.isPaused = true
+        let (spot, time) = (pot.position, game.state.time)
+        try run(2)
+        XCTAssertLessThan(distance(pot.position, spot), 0.01)
+        XCTAssertEqual(game.state.time, time)
+        game.isPaused = false
+        try run(0.05)
+        XCTAssertLessThan(try XCTUnwrap(pot.physicsMotion).linearVelocity.y, falling.y, "should keep its speed")
+        try run(2)
+        XCTAssertLessThan(pot.position.y, 5)
+        XCTAssertGreaterThan(game.state.time, time + 1)
+    }
+
     func testCannotCloseWithNothingLoaded() throws {
         try start(.new, [.bowl])
         for _ in 0..<2 {

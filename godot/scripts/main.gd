@@ -15,6 +15,7 @@ var _play_button := Button.new()
 var _list_button := _button("", _show_list)
 var _list := ColorRect.new()
 var _list_grid := GridContainer.new()
+var _options := Options.new(_jukebox)
 
 var _hud := Control.new()
 var _blackout := ColorRect.new()
@@ -24,7 +25,7 @@ var _level_label := _label("", 18)
 var _clock_label := _label("", 34, true)
 var _penalty_label := _label("", 18, true)
 var _message_label := _label("", 28, true)
-var _help_label := _label("Hold click to grab   A/D roll   W/S tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu", 16)
+var _help_label := _label("Hold click to grab   A/D roll   W/S tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc pause", 16)
 var _results := HBoxContainer.new()
 var _popup := PanelContainer.new()
 var _popup_label := _label("", 18, true)
@@ -35,12 +36,18 @@ var _popup_time := 0.0
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(960, 600)
+	# Only the round pauses.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_jukebox)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_build_hud(layer)
 	_build_menu(layer)
 	_build_list(layer)
+	layer.add_child(_options)
+	_options.closed.connect(_close_options)
+	_options.restarted.connect(func() -> void: _start(_game.level))
+	_options.quit.connect(_show_menu)
 	_show_menu()
 
 
@@ -49,6 +56,8 @@ func _ready() -> void:
 func _start(level: Level) -> void:
 	_end_round()
 	_game = Game.new(level)
+	_game.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_game.speed = Hand.saved_speed()
 	_game.sounded.connect(_jukebox.play)
 	_game.radio_clicked.connect(_jukebox.toggle_playing)
 	_game.finished.connect(_show_results)
@@ -64,6 +73,7 @@ func _start(level: Level) -> void:
 
 
 func _end_round() -> void:
+	_close_options()
 	if _game:
 		_game.queue_free()
 		_game = null
@@ -74,6 +84,20 @@ func _end_round() -> void:
 		_blackout_fade.kill()
 	_blackout.modulate.a = 0
 	_was_dark = false
+
+
+func _open_options() -> void:
+	var is_mid_round := _game and _game.phase != Game.Phase.DONE
+	if is_mid_round:
+		_game.is_gripping = false
+		_jukebox.set_water(0)
+		get_tree().paused = true
+	_options.open(_game if is_mid_round else null)
+
+
+func _close_options() -> void:
+	_options.hide()
+	get_tree().paused = false
 
 
 func _show_menu() -> void:
@@ -131,7 +155,7 @@ func _update_popup(dt: float) -> void:
 func _process(dt: float) -> void:
 	_song_picker.selected = Jukebox.SONGS.keys().find(_jukebox.song)
 	_play_button.text = "Pause" if _jukebox.is_playing else "Play"
-	if not _game:
+	if not _game or _options.visible:
 		return
 	_update_popup(dt)
 	var camera := _game.kitchen.camera
@@ -182,6 +206,10 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _options.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_options.back()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _game:
 		_game.is_gripping = event.pressed
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -200,6 +228,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_night(not _is_night)
 		KEY_R when _game:
 			_start(_game.level)
+		KEY_ESCAPE when _game and _game.phase != Game.Phase.DONE:
+			_open_options()
 		KEY_ESCAPE when _game or _list.visible:
 			_show_menu()
 
@@ -228,6 +258,7 @@ func _show_results() -> void:
 	lines.add_child(_label(("New best: " if is_points_record else "") + "%d points" % _game.points(), 20, true))
 	if _game.score:
 		lines.add_child(_label(_game.score.sum(), 15))
+	lines.add_child(_label("Hand: " + Hand.SPEEDS[_game.speed].name, 15))
 	for line in _game.results:
 		lines.add_child(_label(line, 17))
 	var buttons := HBoxContainer.new()
@@ -360,11 +391,12 @@ func _build_menu(layer: CanvasLayer) -> void:
 	_song_picker.item_selected.connect(func(i: int) -> void: _jukebox.select(Jukebox.SONGS.keys()[i]))
 	music.add_child(_song_picker)
 	music.add_child(_list_button)
+	music.add_child(_button("Options", _open_options))
 	column.add_child(music)
 
 	column.add_child(_centered(_label("""Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
 A / D: roll wrist   W / S: tilt wrist   To close: grab the front edge of the rack and push it in
-M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu""", 15)))
+M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: pause and options""", 15)))
 	column.add_child(_centered(_label("Plates go on edge. Everything else goes face down.", 16, true)))
 
 

@@ -105,6 +105,24 @@ final class Game {
 
     private(set) var state = Snapshot()
     private let hand: Hand
+    var speed: HandSpeed { hand.speed }
+    /// RealityKit can't pause a scene, so this stops whatever moves by itself.
+    var isPaused = false {
+        didSet {
+            guard isPaused != oldValue else {
+                return
+            }
+            input.keys = []
+            input.gripping = false
+            if isPaused {
+                freeze(kitchen.root)
+            } else {
+                thaw()
+            }
+        }
+    }
+    private var frozen: [(entity: Entity, motion: PhysicsMotionComponent)] = []
+    private var stilled: [Entity] = []
     private var items: [Item] = []
     private var broken = 0
     private var sparkling: [Item] = []
@@ -180,10 +198,10 @@ final class Game {
 
     var dishes: [(kind: DishKind, entity: ModelEntity)] { items.map { ($0.kind, $0.entity) } }
 
-    init(level: Level, kinds: [DishKind]? = nil, clutterCount: Int? = nil) {
+    init(level: Level, speed: HandSpeed = .verySnappy, kinds: [DishKind]? = nil, clutterCount: Int? = nil) {
         self.level = level
         kitchen = Kitchen(level: level)
-        hand = Hand(in: kitchen.root)
+        hand = Hand(in: kitchen.root, speed: speed)
         collapse = Collapse(in: kitchen.root)
         untilSlam = level.slamInterval ?? .infinity
         untilLeak = level.leak == nil ? .infinity : .random(in: 8...30)
@@ -220,6 +238,32 @@ final class Game {
         item.entity.orientation = orientation
     }
 
+    // MARK: Pausing
+
+    private func freeze(_ entity: Entity) {
+        if entity.components[PhysicsBodyComponent.self]?.mode == .dynamic {
+            frozen.append((entity, entity.components[PhysicsMotionComponent.self] ?? PhysicsMotionComponent()))
+            entity.components[PhysicsBodyComponent.self]?.mode = .static
+        }
+        if entity.components[ParticleEmitterComponent.self]?.simulationState == .play {
+            stilled.append(entity)
+            entity.components[ParticleEmitterComponent.self]?.simulationState = .pause
+        }
+        entity.children.forEach(freeze)
+    }
+
+    private func thaw() {
+        for (entity, motion) in frozen {
+            entity.components[PhysicsBodyComponent.self]?.mode = .dynamic
+            entity.components.set(motion)
+        }
+        for entity in stilled {
+            entity.components[ParticleEmitterComponent.self]?.simulationState = .play
+        }
+        frozen = []
+        stilled = []
+    }
+
     // MARK: Frame loop
 
     func update(_ event: SceneEvents.Update) {
@@ -230,7 +274,7 @@ final class Game {
             ]
         }
         let dt = Float(min(event.deltaTime, 1.0 / 20))
-        guard dt > 0 else {
+        guard dt > 0, !isPaused else {
             return
         }
         tick(dt, event.scene)
