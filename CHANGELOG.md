@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.2.0...mac-v0.3.0) (2026-12-30)
+
+
+### Features
+
+* add a logo and an app icon ([#9](https://github.com/zackwag/dishwasher-simulator/issues/9)) ([f213050](https://github.com/zackwag/dishwasher-simulator/commit/f213050f1d8ce62d2f53b8563ad84bf152c79c93))
+* close the dishwasher with the hand ([#7](https://github.com/zackwag/dishwasher-simulator/issues/7)) ([2dba150](https://github.com/zackwag/dishwasher-simulator/commit/2dba150707e18f2aa28581b3dfc518f6dbed9eb5))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.3.0 ([#11](https://github.com/zackwag/dishwasher-simulator/issues/11)) ([311a3d6](https://github.com/zackwag/dishwasher-simulator/commit/311a3d6ab8ba01f57c8b9f291687d9b10c13b8a4))
+
 ## [0.2.0](https://github.com/zackwag/dishwasher-simulator/compare/v0.1.0...v0.2.0) (2026-12-29)
 
 
