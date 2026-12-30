@@ -1,10 +1,18 @@
 name: Test
 
+# Macs are scarce, so this only asks for one when the Swift app could be affected.
 on:
   push:
     branches: [main]
+    paths: [Sources/**, Tests/**, Package.swift, scripts/**, .github/workflows/test.yml]
   # Any base branch, so stacked PRs get checked too.
-  pull_request: {}
+  pull_request:
+    paths: [Sources/**, Tests/**, Package.swift, scripts/**, .github/workflows/test.yml]
+
+# A newer push to a PR replaces its older run.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
