@@ -14,6 +14,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>DishwasherSimulator</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>io.github.zackwag.dishwasher-simulator</string>
   <key>CFBundleName</key><string>Dishwasher Simulator</string>
   <key>CFBundlePackageType</key><string>APPL</string>
