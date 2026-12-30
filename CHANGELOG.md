@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.5.0...mac-v0.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* correct the clock's rounding and stray grime ([#16](https://github.com/zackwag/dishwasher-simulator/issues/16)) ([7f532f5](https://github.com/zackwag/dishwasher-simulator/commit/7f532f5d986ee332159e3d5f75cce204a8974a3e))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.5.1 ([#33](https://github.com/zackwag/dishwasher-simulator/issues/33)) ([b8773a3](https://github.com/zackwag/dishwasher-simulator/commit/b8773a3efdc79a02aaceb9415db3acda6b315d91))
+
 ## [0.5.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.4.0...mac-v0.5.0) (2026-12-30)
 
 
