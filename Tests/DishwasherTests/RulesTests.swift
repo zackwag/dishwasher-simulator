@@ -1,4 +1,5 @@
 import DishwasherCore
+@testable import DishwasherSimulator
 import simd
 import XCTest
 
@@ -38,6 +39,16 @@ final class RulesTests: XCTestCase {
             for _ in 0..<200 {
                 XCTAssertEqual(level.randomDishes(using: &rng).count, level.dishCount)
             }
+        }
+    }
+
+    func testClock() {
+        let expected: [Float: String] = [
+            0: "0:00.0", 5.3: "0:05.3", 59.94: "0:59.9", 59.96: "1:00.0", 60: "1:00.0",
+            69.98: "1:10.0", 119.97: "2:00.0", 754.3: "12:34.3", 3600: "60:00.0",
+        ]
+        for (seconds, text) in expected {
+            XCTAssertEqual(clock(seconds), text)
         }
     }
 }

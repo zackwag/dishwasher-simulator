@@ -344,4 +344,6 @@ static func _style(button: Button) -> void:
 
 
 static func _clock(seconds: float) -> String:
-	return "%d:%04.1f" % [int(seconds) / 60, fmod(seconds, 60)]
+	# Rounded before it's split, or 59.96 would show as 0:60.0.
+	var tenths := roundi(seconds * 10)
+	return "%d:%02d.%d" % [tenths / 600, tenths / 10 % 60, tenths % 10]

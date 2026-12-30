@@ -229,10 +229,12 @@ struct RootView: View {
     private func bestTime(_ level: Level) -> Float? {
         UserDefaults.standard.object(forKey: "best.\(level.rawValue)") as? Float
     }
+}
 
-    private func clock(_ seconds: Float) -> String {
-        String(format: "%d:%04.1f", Int(seconds) / 60, seconds.truncatingRemainder(dividingBy: 60))
-    }
+func clock(_ seconds: Float) -> String {
+    // Rounded before it's split, or 59.96 would show as 0:60.0.
+    let tenths = Int((seconds * 10).rounded())
+    return String(format: "%d:%02d.%d", tenths / 600, tenths / 10 % 60, tenths % 10)
 }
 
 struct GameView: View {
