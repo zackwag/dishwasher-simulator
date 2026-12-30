@@ -131,7 +131,7 @@ struct RootView: View {
             }
             Text("""
             Point at something and hold click to grab it. Let go to drop it. Click the faucet and the red button to use them.
-            A / D: roll wrist   Q / E: tilt wrist   Space: shove the rack in
+            A / D: roll wrist   Q / E: tilt wrist   To close: grab the front edge of the rack and push it in
             M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu
             """)
             .multilineTextAlignment(.center)
@@ -166,7 +166,7 @@ struct RootView: View {
                 }
                 Spacer()
             } else {
-                Text("Hold click to grab   A/D roll   Q/E tilt   Space shove   M play/pause   N/B skip song   L dark mode   R restart   Esc menu")
+                Text("Hold click to grab   A/D roll   Q/E tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu")
             }
         }
         .foregroundStyle(isNight ? .white : .black)
@@ -336,7 +336,6 @@ final class InputView: NSView {
         switch key {
         case "\u{1b}": onExit()
         case "r": onRestart()
-        case " ": game?.input.shoves += 1
         // Unmodified keys get here before the menu's shortcuts do.
         case "m": Music.togglePlaying()
         case "n": Music.skip(1)

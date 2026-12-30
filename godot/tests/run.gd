@@ -72,9 +72,19 @@ func click(spot: Vector3) -> void:
 	await grip(false)
 
 
+## Grabs the front edge of the rack and pushes it toward the machine.
 func shove() -> void:
-	game.shoves_asked += 1
-	await run(0.1)
+	var rail := game.kitchen.rack.transform * Vector3(-1.5, 0.65, game.level.rack_size.z / 2)
+	point(rail)
+	await run(0.5)
+	game.is_gripping = true
+	await run(0.8)
+	point(rail + Vector3(0, 0, -1.5))
+	for i in 60:
+		await run(0.02)
+		if not game._is_pushing:
+			break
+	await grip(false)
 
 
 func clutter(kind: String) -> Prop:
@@ -145,6 +155,14 @@ func test_cannot_close_with_a_dish_in_the_sink() -> void:
 	await start(0, ["bowl"])
 	await shove()
 	check(game.phase == Game.Phase.PLAYING)
+
+
+func test_grabbing_the_rack_without_pushing_does_nothing() -> void:
+	await start(0, ["bowl"])
+	await click(game.kitchen.rack.transform * Vector3(1, 0.65, 2.7))
+	check(game.message == "" and is_equal_approx(game.kitchen.rack.position.z, Kitchen.RACK_HOME.z), game.message)
+	await shove()
+	check("still to load" in game.message, game.message)
 
 
 func test_every_dish_loads_clean_without_touching_height() -> void:

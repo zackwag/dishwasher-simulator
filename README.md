@@ -36,7 +36,7 @@ Each [release](https://github.com/zackwag/dishwasher-simulator/releases) from 0.
 | Click the cat | Shoo |
 | A / D | Roll the wrist |
 | Q / E | Tilt the wrist |
-| Space | Shove the rack in |
+| Grab the rack's front edge and push | Close the dishwasher |
 | M | Play or pause the music |
 | N / B | Next or previous song |
 | L | Dark mode, for the whole outdoors |
