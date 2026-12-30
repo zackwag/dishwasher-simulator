@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.3.0...mac-v0.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep old builds out of Godot exports and check stacked PRs ([#13](https://github.com/zackwag/dishwasher-simulator/issues/13)) ([f83f231](https://github.com/zackwag/dishwasher-simulator/commit/f83f231cc3584d1692cdfc1d7dd18f63dc3e04e1))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.3.1 ([#26](https://github.com/zackwag/dishwasher-simulator/issues/26)) ([e14893e](https://github.com/zackwag/dishwasher-simulator/commit/e14893e7a507e1a7f4718101fe503f7585f1d125))
+
 ## [0.3.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.2.0...mac-v0.3.0) (2026-12-30)
 
 
