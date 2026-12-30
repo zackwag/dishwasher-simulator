@@ -68,6 +68,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
+extension View {
+    /// In the opposite color. SwiftUI can't stroke text, so this puts copies all around behind it.
+    func outlined() -> some View {
+        background {
+            ForEach(0..<16) { step in
+                let angle = Double(step) * .pi / 8
+                self.offset(x: 2 * cos(angle), y: 2 * sin(angle))
+            }
+            .colorInvert()
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 struct RootView: View {
     static let logo = Assets.url("logo", "svg").flatMap(NSImage.init(contentsOf:)) ?? NSImage()
 
@@ -161,6 +175,8 @@ struct RootView: View {
                 .monospacedDigit()
             }
             Text(state.message).font(.title.bold()).foregroundStyle(state.isDark || isNight ? .white : .black)
+                // It crosses the window, which is neither light nor dark.
+                .outlined()
             Spacer()
             if state.phase == .done {
                 HStack(spacing: 32) {
