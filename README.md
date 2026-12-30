@@ -17,6 +17,7 @@ Or `swift run` during development, and `swift test` for the rules plus a headles
 
 ```shell
 godot --path godot
+godot --headless --path godot --script tests/unit.gd
 godot --headless --path godot --fixed-fps 60 --script tests/run.gd
 mkdir -p godot/export
 godot --headless --path godot --export-release Windows

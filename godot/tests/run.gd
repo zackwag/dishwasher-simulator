@@ -1,38 +1,14 @@
-extends SceneTree
+extends "res://tests/suite.gd"
 ## Plays the real game loop headlessly, with a bot moving the hand.
 ## Run with: godot --headless --path godot --fixed-fps 60 --script tests/run.gd [-- filter]
 
 var game: Game
 var sounds: Array[String] = []
-var failures := 0
-var current := ""
 
 
-func _initialize() -> void:
-	_run_all.call_deferred()
-
-
-func _run_all() -> void:
-	var filter := OS.get_cmdline_user_args()
-	var count := 0
-	for method in get_method_list():
-		if method.name.begins_with("test_") and (filter.is_empty() or filter[0] in method.name):
-			current = method.name
-			var before := failures
-			await call(current)
-			count += 1
-			print("%s %s" % ["ok  " if failures == before else "FAIL", current])
-	print("%d tests, %d failures" % [count, failures])
+func _finalize() -> void:
 	if game:
 		game.free()
-	quit(1 if failures or count == 0 else 0)
-
-
-func check(passed: bool, about: Variant = "") -> void:
-	if not passed:
-		failures += 1
-		var line: int = get_stack()[1].line if get_stack().size() > 1 else 0
-		print("  %s line %d: %s" % [current, line, about])
 
 
 func start(level: int, names: Array, clutter_count := 0) -> void:
@@ -106,42 +82,6 @@ func load_dish(dish: Prop, x: float, z: float) -> void:
 	await run(2.2)
 	await grip(false)
 	await run(1.5)
-
-
-func test_random_dishes_always_fit() -> void:
-	for level in Level.ALL:
-		for i in 200:
-			var kinds := level.random_dishes()
-			var area := 0.0
-			for kind in kinds:
-				area += kind.footprint
-			check(kinds.size() == level.dish_count and area <= level.rack_size.x * level.rack_size.z * 0.5 + 0.001, level.name)
-
-
-func test_judging() -> void:
-	var down := Basis(Vector3.BACK, PI)
-	var on_edge := Basis(Vector3.BACK, PI / 2)
-	var bowl := DishKind.named("bowl")
-	var plate := DishKind.named("plate")
-	check(Scoring.judge([bowl], [Transform3D(down, Vector3.ZERO)]) == [Scoring.CLEAN])
-	check(Scoring.judge([bowl], [Transform3D.IDENTITY]) == [Scoring.GROSS_WATER])
-	check(Scoring.judge([plate], [Transform3D(on_edge, Vector3.ZERO)]) == [Scoring.CLEAN])
-	check(Scoring.judge([plate], [Transform3D.IDENTITY]) == [Scoring.FLAT])
-	check(Scoring.judge([plate, plate], [Transform3D(on_edge, Vector3.ZERO), Transform3D(on_edge, Vector3(0.1, 0, 0))]) == [Scoring.BLOCKED, Scoring.BLOCKED])
-
-
-func test_roommate_notes() -> void:
-	check(Deed.note({}, true).begins_with("Whoa"))
-	check(Deed.note({}, false).begins_with("These"))
-	check(Deed.note({Deed.FLOODED: true, Deed.ZAPPED: true, Deed.BLAMED_CAT: true}, true) == Deed.COMPLAINTS[Deed.ZAPPED] + "\n\n" + Deed.COMPLAINTS[Deed.FLOODED])
-
-
-func test_every_sound_and_song_loads() -> void:
-	for sound in ["pop", "wash", "plate-break", "glass-break", "gasp", "applause", "scratch", "spray", "drip", "zap", "thud", "disposal", "meow"]:
-		check(load("res://audio/%s.ogg" % sound) is AudioStream, sound)
-	for song: String in Jukebox.SONGS:
-		var stream: AudioStream = load("res://audio/%s.ogg" % song)
-		check(stream and stream.get_length() > 50, song)
 
 
 func test_dishes_settle_in_the_sink() -> void:
@@ -339,16 +279,6 @@ func test_cat_clears_the_counter_then_blocks_the_rack() -> void:
 	await run(0.5)
 	await shove()
 	check(game.phase == Game.Phase.CLOSING, game.message)
-
-
-func test_night_dims_the_sun() -> void:
-	var kitchen := Kitchen.new(Level.ALL[0])
-	var day: float = kitchen._sun.light_energy
-	kitchen.set_night(true)
-	check(kitchen._sun.light_energy < day and kitchen._night.visible and not kitchen._day.visible)
-	kitchen.set_night(false)
-	check(kitchen._sun.light_energy == day and kitchen._day.visible)
-	kitchen.free()
 
 
 func slide(is_leaking: bool) -> float:

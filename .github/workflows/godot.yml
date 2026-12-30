@@ -68,7 +68,11 @@ jobs:
         run: |
           godot="engine/Godot_v${GODOT}_${{ matrix.console }}"
           "$godot" --headless --path godot --import
-          "$godot" --headless --path godot --fixed-fps 60 --script tests/run.gd
+          "$godot" --headless --path godot --log-file "$PWD/unit.log" --script tests/unit.gd
+          "$godot" --headless --path godot --log-file "$PWD/run.log" --fixed-fps 60 --script tests/run.gd
+          # Godot exits with 0 when a script doesn't parse.
+          grep " tests, 0 failures" unit.log
+          grep " tests, 0 failures" run.log
 
       - name: Export
         run: |
