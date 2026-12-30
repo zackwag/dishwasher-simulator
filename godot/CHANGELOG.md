@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.7.0...windows-v0.8.0) (2026-12-30)
+
+
+### Features
+
+* collapse the floor when the sink overflows for a minute ([#20](https://github.com/zackwag/dishwasher-simulator/issues/20)) ([1d293fd](https://github.com/zackwag/dishwasher-simulator/commit/1d293fdd3337c5c310945131146696ddad01b781))
+
 ## [0.7.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.6.0...windows-v0.7.0) (2026-12-30)
 
 
