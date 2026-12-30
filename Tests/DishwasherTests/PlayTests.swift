@@ -46,9 +46,29 @@ final class PlayTests: XCTestCase {
         try run(0.3)
     }
 
+    /// Grabs the front edge of the rack and pushes it toward the machine.
     private func shove() throws {
-        game.input.shoves += 1
-        try run(0.1)
+        let rail = game.kitchen.rack.convert(position: [-1.5, 0.65, game.level.rackSize.z / 2], to: nil)
+        point(at: rail)
+        try run(0.5)
+        game.input.gripping = true
+        try run(0.8)
+        point(at: rail + [0, 0, -1.5])
+        for _ in 0..<60 where game.isPushing {
+            try run(0.02)
+        }
+        try grip(false)
+    }
+
+    func testGrabbingTheRackWithoutPushingDoesNothing() throws {
+        try start(.new, [.bowl])
+        point(at: game.kitchen.rack.convert(position: [1, 0.65, 2.7], to: nil))
+        try grip(true)
+        try grip(false)
+        XCTAssertEqual(game.state.message, "")
+        XCTAssertEqual(game.kitchen.rack.position.z, Kitchen.rackHome.z, accuracy: 0.001)
+        try shove()
+        XCTAssert(game.state.message.contains("still to load"), game.state.message)
     }
 
     func testDishesSettleInTheSink() throws {

@@ -9,7 +9,6 @@ struct Input {
     var rayDirection: simd_float3 = [0, -1, 0]
     var keys: Set<Character> = []
     var gripping = false
-    var shoves = 0
 }
 
 struct Snapshot: Equatable {
@@ -113,6 +112,18 @@ final class Game {
     private var phaseTime: Float = 0
     private var messageTime: Float = 0
     private var shoves = 0
+    /// Slow enough for the hand to keep up.
+    private static let closingTime: Float = 2
+    private(set) var isPushing = false
+    /// How far into a shove the rack is, from 0 to 1.
+    private var push: Float = 0
+    /// Where along the rack's front rail the hand is, and the cursor's depth when it got there.
+    private var pushX: Float = 0
+    private var pushStart: Float = 0
+    /// The door's angle, from 0 when open to a quarter turn back when shut.
+    private var doorSwing: Float = 0 {
+        didSet { kitchen.door.orientation = simd_quatf(angle: doorSwing, axis: [1, 0, 0]) }
+    }
     private var joltTime: Float = 1
     private var untilSlam: Float
     private var published = Snapshot()
@@ -216,7 +227,6 @@ final class Game {
             state.message = ""
         }
         let now = input
-        input.shoves = 0
         if state.phase == .playing {
             handleImpacts(dt)
         }
@@ -237,17 +247,16 @@ final class Game {
         case .playing:
             state.time += dt
             attackWithDoor(dt)
+            pushRack(now, dt)
             leak(dt)
             runWater(dt)
             fryToasters()
             runDisposal(dt)
-            if now.shoves > 0 {
-                shoveRack()
-            }
         case .closing:
-            setRack(open: 1 - phaseTime / 1.2)
-            if phaseTime > 1.2 {
+            setRack(open: 1 - phaseTime / Self.closingTime)
+            if phaseTime > Self.closingTime {
                 enter(.washing)
+                hand.isEnabled = false
                 show(Effects.suds(width: level.rackSize.x), at: [Kitchen.rackHome.x, 4.1, -2.4], for: 6)
                 onSound("Submarine")
                 washClutter()
@@ -309,6 +318,7 @@ final class Game {
         if !input.gripping {
             release()
             reaching = nil
+            isPushing = false
         } else if !wasGripping, state.phase == .playing {
             if state.isBursting, isFaucetUnderCursor(input) {
                 stopBurst()
@@ -317,6 +327,11 @@ final class Game {
             } else if let cat, isUnderCursor(cat.entity.position + [0, 0.9, 0], input, within: 1), cat.mood != .leaving {
                 say("Shoo!")
                 shooCat()
+            } else if isRailUnderCursor(input, scene) {
+                let spot = cursorPoint(input, atHeight: railPoint.y)
+                isPushing = true
+                pushX = spot.x - Kitchen.rackHome.x
+                pushStart = spot.z
             } else {
                 reaching = propUnderCursor(input, scene)
                 if reaching == nil, isFaucetUnderCursor(input) {
@@ -331,7 +346,18 @@ final class Game {
         wasGripping = input.gripping
 
         var target: simd_float3
-        if let held {
+        if state.phase == .closing {
+            // Sees the rack in, then lifts the door shut.
+            target = railPoint
+            if doorSwing < 0 {
+                // Aims ahead of the door, because the hand trails whatever it chases.
+                let ahead = simd_quatf(angle: max(doorSwing - 0.5, -.pi / 2), axis: [1, 0, 0])
+                target = kitchen.door.position + ahead.act([0, 0, 4.4])
+            }
+            target -= Hand.gripOffset
+        } else if isPushing {
+            target = railPoint - Hand.gripOffset
+        } else if let held {
             target = carryPosition(held, input, wrist) - wrist.act(held.offset)
         } else if let reaching {
             target = reaching.item.entity.convert(position: reaching.grip, to: nil) - Hand.gripOffset
@@ -348,6 +374,21 @@ final class Game {
             }
         }
         pullHeldDish(dt)
+    }
+
+    private var railPoint: simd_float3 {
+        kitchen.rack.convert(position: [pushX, 0.65, level.rackSize.z / 2], to: nil)
+    }
+
+    /// The rack's front edge, unless something is in the way.
+    private func isRailUnderCursor(_ input: Input, _ scene: Scene) -> Bool {
+        let rail = railPoint
+        let spot = cursorPoint(input, atHeight: rail.y)
+        guard abs(spot.x - Kitchen.rackHome.x) < level.rackSize.x / 2 + 0.3, abs(spot.z - rail.z) < 0.5 else {
+            return false
+        }
+        let hit = cursorHit(input, scene).entity
+        return !(items + junk as [Prop]).contains { $0.entity === hit }
     }
 
     /// Where the cursor's ray meets a level plane.
@@ -895,10 +936,11 @@ final class Game {
     // MARK: Rack and door
 
     private func setRack(open: Float) {
-        let t = simd_smoothstep(0, 1, open)
-        kitchen.rack.position.z = Kitchen.rackHome.z - (1 - t) * Kitchen.rackTravel
+        let z = Kitchen.rackHome.z - (1 - simd_smoothstep(0, 1, open)) * Kitchen.rackTravel
+        // Carries on from wherever the shove left it.
+        kitchen.rack.position.z = state.phase == .closing ? min(z, kitchen.rack.position.z) : z
         // The door waits for the rack to get out of its way.
-        kitchen.door.orientation = simd_quatf(angle: -.pi / 2 * (1 - simd_smoothstep(0, 0.4, open)), axis: [1, 0, 0])
+        doorSwing = -.pi / 2 * (1 - simd_smoothstep(0, 0.4, open))
     }
 
     private func attackWithDoor(_ dt: Float) {
@@ -916,13 +958,29 @@ final class Game {
             if cat?.mood == .napping {
                 shooCat()
             }
+            isPushing = false
             jolt(strength: 2.5)
         }
-        if joltTime < 0.4 {
-            joltTime += dt
-            let bump = sin(min(joltTime / 0.4, 1) * .pi)
-            kitchen.rack.position.z = Kitchen.rackHome.z - bump * 0.3
-            kitchen.door.orientation = simd_quatf(angle: -bump * 0.12, axis: [1, 0, 0])
+        joltTime += dt
+        let bump = joltTime < 0.4 ? sin(joltTime / 0.4 * .pi) : 0
+        let z = Kitchen.rackHome.z - max(bump, push) * 0.3
+        // Moving the rack wakes everything in it, so only when it has somewhere to go.
+        if kitchen.rack.position.z != z {
+            kitchen.rack.position.z = z
+        }
+        doorSwing = -bump * 0.12
+    }
+
+    /// The rack only gives a little until the hand has pushed far enough to make it a shove.
+    private func pushRack(_ input: Input, _ dt: Float) {
+        var goal: Float = 0
+        if isPushing, distance(hand.gripPoint, railPoint) < 0.8 {
+            goal = simd_clamp(pushStart - cursorPoint(input, atHeight: railPoint.y).z, 0, 1)
+        }
+        push = push < goal ? min(push + dt * 4, goal) : max(push - dt * 4, goal)
+        if push == 1 {
+            isPushing = false
+            shoveRack()
         }
     }
 
@@ -979,7 +1037,6 @@ final class Game {
     }
 
     private func shoveRack() {
-        release()
         if cat?.mood == .napping || cat?.mood == .jumpingIn {
             say("Not with the cat in there! Click to shoo it.")
             return
@@ -1009,12 +1066,10 @@ final class Game {
             item.entity.collision = nil
             item.entity.setParent(kitchen.rack, preservingWorldTransform: true)
         }
-        kitchen.rack.position = Kitchen.rackHome
         state.message = ""
         stopBurst()
         state.isFaucetOn = false
         runWater(0)
-        hand.isEnabled = false
         enter(.closing)
     }
 
