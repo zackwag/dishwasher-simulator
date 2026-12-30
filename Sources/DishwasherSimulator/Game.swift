@@ -28,6 +28,8 @@ struct Snapshot: Equatable {
     var isLost = false
     /// Only once the round is over, and never for a lost one.
     var score: Score?
+    /// This round, whether or not it's the first time.
+    var earned: Set<Achievement> = []
     var note = ""
     var total: Float { time + penalty }
     var points: Int { score?.points ?? 0 }
@@ -163,7 +165,9 @@ final class Game {
     let collapse: Collapse
     var isOverflowing: Bool { overflow != nil }
     private var darkTime: Float = 0
-    private var deeds: Set<Deed> = []
+    private var deeds: Set<Deed> = [] {
+        didSet { state.earned.formUnion(deeds.compactMap(Achievement.init)) }
+    }
     /// Clutter that went through the wash.
     private var washed: [Junk] = []
     private(set) var foam: Foam?
@@ -328,8 +332,17 @@ final class Game {
             state.score = Score(clean: sparkling.count, of: items.count + broken, time: state.total, level: level)
         }
         let isSpotless = state.score?.isSpotless == true
-        if broken > 2 {
-            deeds.insert(.brokeLots)
+        if isSpotless {
+            state.earned.insert(.didTheDishes)
+            if level == .seventies {
+                state.earned.insert(.likeThis)
+            }
+            if state.total < 60 {
+                state.earned.insert(.speedCycle)
+            }
+        }
+        if !leftOut.isEmpty {
+            state.earned.insert(.goodEnough)
         }
         state.note = Deed.note(for: deeds, isSpotless: isSpotless)
         onSound(isSpotless ? "applause" : "gasp")
@@ -713,6 +726,9 @@ final class Game {
             reaching = nil
         }
         broken += 1
+        if broken > 2 {
+            deeds.insert(.brokeLots)
+        }
         state.penalty += Penalty.broken
         say("You broke the \(item.kind.rawValue)! +\(Int(Penalty.broken))s")
         onSound(item.kind == .glass ? "glass-break" : "plate-break")
@@ -899,6 +915,7 @@ final class Game {
             }
         case .napping:
             if cat.moodTime > 14 {
+                state.earned.insert(.notMyCat)
                 shooCat()
             }
         case .leaving:

@@ -4,6 +4,7 @@ extends Node3D
 
 signal sounded(sound: String)
 signal finished
+signal earned(achievement: int)
 ## Someone wants the music on or off.
 signal radio_clicked
 
@@ -41,6 +42,8 @@ var is_lost := false
 ## Only once the round is over, and never for a lost one.
 var score: Scoring.Score
 var note := ""
+## A set of this round's `Achievement`s, whether or not it's the first time.
+var achievements := {}
 
 var level: Level
 var kitchen: Kitchen
@@ -234,6 +237,15 @@ func _physics_process(dt: float) -> void:
 				_finish()
 	for prop in dishes + clutter + _falling:
 		prop.last_velocity = prop.linear_velocity
+	for deed: int in Achievement.BY_DEED:
+		if _deeds.has(deed):
+			_earn(Achievement.BY_DEED[deed])
+
+
+func _earn(achievement: int) -> void:
+	if not achievements.has(achievement):
+		achievements[achievement] = true
+		earned.emit(achievement)
 
 
 func _finish() -> void:
@@ -241,8 +253,14 @@ func _finish() -> void:
 	if not is_lost:
 		score = Scoring.Score.new(_sparkling.size(), dishes.size() + _broken, total(), level)
 	var is_spotless := score != null and score.is_spotless()
-	if _broken > 2:
-		_deeds[Deed.BROKE_LOTS] = true
+	if is_spotless:
+		_earn(Achievement.DID_THE_DISHES)
+		if level == Level.ALL[2]:
+			_earn(Achievement.LIKE_THIS)
+		if total() < 60:
+			_earn(Achievement.SPEED_CYCLE)
+	if _left_out:
+		_earn(Achievement.GOOD_ENOUGH)
 	note = Deed.note(_deeds, is_spotless)
 	sounded.emit("applause" if is_spotless else "gasp")
 	for prop in _sparkling:
@@ -591,6 +609,8 @@ func _shatter(prop: Prop) -> void:
 		_release()
 	_remove(prop)
 	_broken += 1
+	if _broken > 2:
+		_deeds[Deed.BROKE_LOTS] = true
 	penalty += Scoring.BROKEN_PENALTY
 	_say("You broke the %s! +%ds" % [prop.dish.name, Scoring.BROKEN_PENALTY])
 	sounded.emit("glass-break" if prop.dish.name == "glass" else "plate-break")
@@ -876,6 +896,7 @@ func _update_cat(dt: float) -> void:
 				_say("The cat is in the dishwasher.")
 		Cat.Mood.NAPPING:
 			if cat.mood_time > 14:
+				_earn(Achievement.NOT_MY_CAT)
 				_shoo_cat()
 		Cat.Mood.LEAVING:
 			var is_up_high := cat.position.y > 3
