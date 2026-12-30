@@ -96,6 +96,12 @@ final class PlayTests: XCTestCase {
         try run(1.5)
     }
 
+    func testEveryTrimmedSoundIsBundled() {
+        for name in Sounds.trims.keys {
+            XCTAssertNotNil(Assets.url(name, "m4a"), name)
+        }
+    }
+
     func testEverySongIsBundledAndLoops() throws {
         for song in Song.allCases {
             Music.select(song)

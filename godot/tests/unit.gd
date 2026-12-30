@@ -283,7 +283,7 @@ func test_only_the_floor_starts_the_floor_timer() -> void:
 # --- Music ---
 
 func test_every_sound_and_song_loads() -> void:
-	for sound in ["pop", "wash", "plate-break", "glass-break", "gasp", "applause", "scratch", "spray", "drip", "zap", "thud", "disposal", "meow"]:
+	for sound in ["pop", "wash", "plate-break", "glass-break", "gasp", "applause", "scratch", "spray", "drip", "zap", "thud", "disposal", "meow"] + Jukebox.TRIMS.keys():
 		check(load("res://audio/%s.ogg" % sound) is AudioStream, sound)
 	for song: String in Jukebox.SONGS:
 		var stream: AudioStream = load("res://audio/%s.ogg" % song)
