@@ -30,10 +30,10 @@ final class Hand {
         for i in 0..<5 {
             let isThumb = i == 4
             let knuckle = Entity()
-            knuckle.position = isThumb ? [0.5, 0, 0.15] : [-0.36 + Float(i) * 0.24, 0, -0.42]
+            knuckle.position = isThumb ? [-0.5, 0, 0.15] : [-0.36 + Float(i) * 0.24, 0, -0.42]
             knuckle.addChild(box([0.24, 0.24, isThumb ? 0.65 : 0.85], at: [0, 0, isThumb ? -0.3 : -0.38], skin, corner: 0.12))
             palm.addChild(knuckle)
-            knuckles.append((knuckle, simd_quatf(angle: isThumb ? -0.8 : 0, axis: [0, 1, 0])))
+            knuckles.append((knuckle, simd_quatf(angle: isThumb ? 0.8 : 0, axis: [0, 1, 0])))
         }
 
         let shape = ShapeResource.generateBox(size: [0.95, 0.35, 1.3])

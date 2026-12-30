@@ -23,7 +23,7 @@ func _init() -> void:
 	for i in 5:
 		var is_thumb := i == 4
 		var knuckle := Node3D.new()
-		knuckle.position = Vector3(0.5, 0, 0.15) if is_thumb else Vector3(-0.36 + i * 0.24, 0, -0.42)
+		knuckle.position = Vector3(-0.5, 0, 0.15) if is_thumb else Vector3(-0.36 + i * 0.24, 0, -0.42)
 		Shapes.add_box(knuckle, Vector3(0.24, 0.24, 0.65 if is_thumb else 0.85), Vector3(0, 0, -0.3 if is_thumb else -0.38), skin, 0.12)
 		palm.add_child(knuckle)
 		_knuckles.append(knuckle)
@@ -51,7 +51,7 @@ func drive(target: Vector3, turn: Quaternion, is_gripping: bool, dt: float) -> v
 
 	_curl += ((1.35 if is_gripping else 0.15) - _curl) * (1 - exp(-18 * dt))
 	for i in _knuckles.size():
-		_knuckles[i].quaternion = Quaternion(Vector3.UP, -0.8 if i == 4 else 0.0) * Quaternion(Vector3.RIGHT, -_curl)
+		_knuckles[i].quaternion = Quaternion(Vector3.UP, 0.8 if i == 4 else 0.0) * Quaternion(Vector3.RIGHT, -_curl)
 
 	var wrist := palm.position + Vector3(0, 0, 0.3)
 	var along := (Vector3(6, 13, 17) - wrist).normalized()
