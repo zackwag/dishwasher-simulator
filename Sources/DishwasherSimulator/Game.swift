@@ -26,8 +26,11 @@ struct Snapshot: Equatable {
     var results: [String] = []
     /// The floor went, so there's no time to record.
     var isLost = false
+    /// Only once the round is over, and never for a lost one.
+    var score: Score?
     var note = ""
     var total: Float { time + penalty }
+    var points: Int { score?.points ?? 0 }
 
     func beats(_ best: Float) -> Bool { !isLost && total < best }
 }
@@ -321,7 +324,10 @@ final class Game {
 
     private func finish() {
         enter(.done)
-        let isSpotless = !state.isLost && broken == 0 && sparkling.count == items.count
+        if !state.isLost {
+            state.score = Score(clean: sparkling.count, of: items.count + broken, time: state.total, level: level)
+        }
+        let isSpotless = state.score?.isSpotless == true
         if broken > 2 {
             deeds.insert(.brokeLots)
         }

@@ -38,6 +38,8 @@ var is_radio_dead := false
 var results: Array[String] = []
 ## The floor went, so there's no time to record.
 var is_lost := false
+## Only once the round is over, and never for a lost one.
+var score: Scoring.Score
 var note := ""
 
 var level: Level
@@ -138,6 +140,10 @@ func total() -> float:
 	return time + penalty
 
 
+func points() -> int:
+	return score.points() if score else 0
+
+
 func beats(best: float) -> bool:
 	return not is_lost and total() < best
 
@@ -232,7 +238,9 @@ func _physics_process(dt: float) -> void:
 
 func _finish() -> void:
 	_enter(Phase.DONE)
-	var is_spotless := not is_lost and _broken == 0 and _sparkling.size() == dishes.size()
+	if not is_lost:
+		score = Scoring.Score.new(_sparkling.size(), dishes.size() + _broken, total(), level)
+	var is_spotless := score != null and score.is_spotless()
 	if _broken > 2:
 		_deeds[Deed.BROKE_LOTS] = true
 	note = Deed.note(_deeds, is_spotless)

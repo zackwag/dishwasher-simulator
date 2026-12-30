@@ -71,7 +71,10 @@ func _show_menu() -> void:
 	_hud.hide()
 	for i in Level.ALL.size():
 		var best: float = Settings.read("best " + Level.ALL[i].name, INF)
+		var points: int = Settings.read("points " + Level.ALL[i].name, 0)
 		_bests[i].text = "Best " + _clock(best) if is_finite(best) else ""
+		if points > 0:
+			_bests[i].text += "\n%d points" % points
 	_menu.show()
 
 
@@ -165,6 +168,10 @@ func _show_results() -> void:
 	var is_record: bool = _game.beats(Settings.read(key, INF))
 	if is_record:
 		Settings.write(key, _game.total())
+	key = "points " + _game.level.name
+	var is_points_record: bool = _game.points() > Settings.read(key, 0)
+	if is_points_record:
+		Settings.write(key, _game.points())
 	for child in _results.get_children():
 		child.queue_free()
 
@@ -175,6 +182,9 @@ func _show_results() -> void:
 	card.add_child(lines)
 	var title := ("New best: " if is_record else "Final time: ") + _clock(_game.total())
 	lines.add_child(_label("The floor gave way" if _game.is_lost else title, 28, true))
+	lines.add_child(_label(("New best: " if is_points_record else "") + "%d points" % _game.points(), 20, true))
+	if _game.score:
+		lines.add_child(_label(_game.score.sum(), 15))
 	for line in _game.results:
 		lines.add_child(_label(line, 17))
 	var buttons := HBoxContainer.new()
@@ -263,7 +273,7 @@ func _build_menu(layer: CanvasLayer) -> void:
 	column.add_child(logo)
 	for level in Level.ALL:
 		var button := _button("", func() -> void: _start(level))
-		button.custom_minimum_size = Vector2(540, 68)
+		button.custom_minimum_size = Vector2(600, 68)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var row := HBoxContainer.new()
 		_fill(row)
@@ -279,6 +289,7 @@ func _build_menu(layer: CanvasLayer) -> void:
 		words.add_child(_label(level.blurb, 15))
 		row.add_child(words)
 		var best := _label("", 17)
+		best.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		best.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(best)
 		_bests.append(best)

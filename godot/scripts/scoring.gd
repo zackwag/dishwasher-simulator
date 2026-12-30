@@ -13,6 +13,40 @@ const UNCLEAN_PENALTY := 15
 const DROPPED_PENALTY := 5
 
 
+## A round's points, and how they add up.
+class Score:
+	const PER_DISH := 100
+	const SPOTLESS_BONUS := 200
+	## Final times past this many seconds earn no speed bonus.
+	const SPEED_LIMIT := 300.0
+
+	var clean: int
+	var spotless: int
+	var speed: float
+	var level: Level
+
+	## `dishes` is how many the round started with, and `time` includes penalties.
+	func _init(clean_dishes: int, dishes: int, time: float, which: Level) -> void:
+		clean = clean_dishes * PER_DISH
+		spotless = SPOTLESS_BONUS if clean_dishes == dishes else 0
+		speed = maxf(0, SPEED_LIMIT - time) * clean_dishes / dishes
+		level = which
+
+	func is_spotless() -> bool:
+		return spotless > 0
+
+	func points() -> int:
+		return roundi((clean + spotless + speed) * level.multiplier)
+
+	func sum() -> String:
+		var parts := ["%d clean" % clean]
+		if is_spotless():
+			parts.append("%d spotless" % spotless)
+		if speed > 0:
+			parts.append("%.1f speed" % speed)
+		return "%s, x%s for %s" % [" + ".join(parts), str(level.multiplier).trim_suffix(".0"), level.name]
+
+
 ## Judges every dish after a wash. Poses are in world space, y up.
 static func judge(kinds: Array[DishKind], poses: Array[Transform3D]) -> Array[String]:
 	var verdicts: Array[String] = []
