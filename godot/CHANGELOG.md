@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.9.0...windows-v0.10.0) (2026-12-30)
+
+
+### Features
+
+* add achievements ([#22](https://github.com/zackwag/dishwasher-simulator/issues/22)) ([42faccf](https://github.com/zackwag/dishwasher-simulator/commit/42faccf3dd06562b52cb267422d2dd053a769780))
+
 ## [0.9.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.8.0...windows-v0.9.0) (2026-12-30)
 
 
