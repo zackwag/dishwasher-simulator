@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.6.0...windows-v0.7.0) (2026-12-30)
+
+
+### Features
+
+* put a radio on the counter ([#19](https://github.com/zackwag/dishwasher-simulator/issues/19)) ([d97f118](https://github.com/zackwag/dishwasher-simulator/commit/d97f118bc5b5ded28caea847c98d3d71972d2a10))
+
 ## [0.6.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.5.1...windows-v0.6.0) (2026-12-30)
 
 
