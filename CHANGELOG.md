@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.9.0...mac-v0.10.0) (2026-12-30)
+
+
+### Features
+
+* add achievements ([#22](https://github.com/zackwag/dishwasher-simulator/issues/22)) ([42faccf](https://github.com/zackwag/dishwasher-simulator/commit/42faccf3dd06562b52cb267422d2dd053a769780))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.10.0 ([#51](https://github.com/zackwag/dishwasher-simulator/issues/51)) ([d5cfe3d](https://github.com/zackwag/dishwasher-simulator/commit/d5cfe3dd15536a4a3b2ddf21bf4f32e29154288a))
+
 ## [0.9.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.8.0...mac-v0.9.0) (2026-12-30)
 
 
