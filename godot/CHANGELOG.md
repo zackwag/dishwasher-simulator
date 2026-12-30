@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.5.1...windows-v0.6.0) (2026-12-30)
+
+
+### Features
+
+* close the dishwasher with dishes left out ([#18](https://github.com/zackwag/dishwasher-simulator/issues/18)) ([2a39eed](https://github.com/zackwag/dishwasher-simulator/commit/2a39eed46a1c8d4311848614d39ebc6b1b4e7d39))
+
 ## [0.5.1](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.5.0...windows-v0.5.1) (2026-12-30)
 
 
