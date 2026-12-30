@@ -518,6 +518,25 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.phase, .done)
     }
 
+    func testThingsOnTheCounterAreNotInTheRack() throws {
+        try start(.new, [.bowl], clutterCount: 7)
+        teleport(game.dishes[0].entity, to: Kitchen.rackHome + [-2, 0.7, 1.3], simd_quatf(angle: .pi, axis: [0, 0, 1]))
+        // The front edge, right above where the rack goes.
+        for (kind, entity) in game.clutter where kind != .fruit {
+            teleport(entity, to: [-9, 1, 3])
+            entity.isEnabled = false
+        }
+        let fruit = try XCTUnwrap(game.clutter.first { $0.kind == .fruit }).entity
+        teleport(fruit, to: [Kitchen.rackHome.x, Kitchen.counterTop + 0.36, Kitchen.counterEdge - 0.4])
+        fruit.physicsMotion = PhysicsMotionComponent()
+        try run(0.2)
+        try shove()
+        XCTAssertGreaterThan(fruit.position.y, Kitchen.counterTop)
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
+        try run(7)
+        XCTAssertEqual(game.state.results, ["Bowl: Clean"])
+    }
+
     func testClutterCanBeWashed() throws {
         try wash(.plant)
         XCTAssertEqual(game.state.results, ["Bowl: Clean", "Plant: Hydrated. Traumatized."])

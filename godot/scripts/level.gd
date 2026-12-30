@@ -59,7 +59,8 @@ func random_dishes() -> Array[DishKind]:
 
 ## Positions are relative to the center of the rack floor.
 func contains(p: Vector3) -> bool:
-	return absf(p.x) < rack_size.x / 2 + 0.3 and absf(p.z) < rack_size.z / 2 + 0.3 and p.y > -0.3 and p.y < rack_size.y + 3
+	# Any higher would take in the counter, which the rack slides under.
+	return absf(p.x) < rack_size.x / 2 + 0.3 and absf(p.z) < rack_size.z / 2 + 0.3 and p.y > -0.3 and p.y < rack_size.y + 1
 
 
 ## True when nothing sticks out far enough to stop the door.

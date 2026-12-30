@@ -164,9 +164,9 @@ func test_a_tiny_rack_gets_glasses() -> void:
 func test_rack_contains_what_is_over_it() -> void:
 	# 7 by 5.4, and 3.1 high.
 	var level := Level.ALL[0]
-	for inside: Vector3 in [Vector3.ZERO, Vector3(3.7, 0, 0), Vector3(-3.7, 0, 0), Vector3(0, 0, 2.9), Vector3(0, 0, -2.9), Vector3(0, -0.2, 0), Vector3(0, 6, 0)]:
+	for inside: Vector3 in [Vector3.ZERO, Vector3(3.7, 0, 0), Vector3(-3.7, 0, 0), Vector3(0, 0, 2.9), Vector3(0, 0, -2.9), Vector3(0, -0.2, 0), Vector3(0, 4, 0)]:
 		check(level.contains(inside), inside)
-	for outside: Vector3 in [Vector3(3.9, 0, 0), Vector3(-3.9, 0, 0), Vector3(0, 0, 3.1), Vector3(0, 0, -3.1), Vector3(0, -0.4, 0), Vector3(0, 6.2, 0)]:
+	for outside: Vector3 in [Vector3(3.9, 0, 0), Vector3(-3.9, 0, 0), Vector3(0, 0, 3.1), Vector3(0, 0, -3.1), Vector3(0, -0.4, 0), Vector3(0, Kitchen.COUNTER_TOP - Kitchen.RACK_HOME.y + 0.1, 0)]:
 		check(not level.contains(outside), outside)
 
 
