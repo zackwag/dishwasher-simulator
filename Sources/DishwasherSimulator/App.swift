@@ -69,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 struct RootView: View {
+    static let logo = Assets.url("logo", "svg").flatMap(NSImage.init(contentsOf:)) ?? NSImage()
+
     @State private var game: Game?
     @State private var state = Snapshot()
     @State private var isRecord = false
@@ -106,8 +108,8 @@ struct RootView: View {
 
     private var menu: some View {
         VStack(spacing: 18) {
-            Text("Dishwasher Simulator").font(.system(size: 54, weight: .black, design: .rounded))
-            Text("Load it. Shove it. Regret it.").font(.title3)
+            Image(nsImage: Self.logo).resizable().scaledToFit().frame(maxWidth: 640)
+                .accessibilityLabel("Dishwasher Simulator. Load it. Shove it. Regret it.")
             ForEach(Level.allCases) { level in
                 Button { start(level) } label: {
                     HStack {
@@ -140,6 +142,7 @@ struct RootView: View {
         .foregroundStyle(.black)
         .buttonStyle(.bordered)
         .environment(\.colorScheme, .light)
+        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.96, green: 0.86, blue: 0.68))
     }

@@ -421,4 +421,8 @@ final class PlayTests: XCTestCase {
         view.mouseUp(with: try event(.leftMouseUp))
         XCTAssertFalse(game.input.gripping)
     }
+
+    func testLogoLoads() {
+        XCTAssertGreaterThan(RootView.logo.size.width, 0)
+    }
 }

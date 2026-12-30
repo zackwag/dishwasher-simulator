@@ -248,8 +248,13 @@ func _build_menu(layer: CanvasLayer) -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	center.add_child(column)
-	column.add_child(_centered(_label("Dishwasher Simulator", 58, true)))
-	column.add_child(_centered(_label("Load it. Shove it. Regret it.", 20)))
+	var logo := TextureRect.new()
+	logo.texture = load("res://textures/logo.svg")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size.y = 222
+	logo.accessibility_name = "Dishwasher Simulator. Load it. Shove it. Regret it."
+	column.add_child(logo)
 	for level in Level.ALL:
 		var button := _button("", func() -> void: _start(level))
 		button.custom_minimum_size = Vector2(540, 68)
