@@ -531,9 +531,9 @@ func test_cat_clears_the_counter_then_blocks_the_rack() -> void:
 	check(not game.achievements.has(Achievement.NOT_MY_CAT), "it was shooed")
 	await run(5)
 	check(game.cat == null)
-	for prop in game.clutter:
-		if prop.position.y < Kitchen.COUNTER_TOP:
-			prop.teleport(Vector3(-9, 1, 3))
+	# Anything it pushed into the rack would jam the door.
+	for prop in game.clutter.duplicate():
+		game._remove(prop)
 	await run(0.5)
 	await shove()
 	check(game.phase == Game.Phase.CLOSING, game.message)
