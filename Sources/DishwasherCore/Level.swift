@@ -86,7 +86,8 @@ public enum Level: String, CaseIterable, Identifiable, Sendable {
     }
 
     public func contains(_ p: simd_float3) -> Bool {
-        abs(p.x) < rackSize.x / 2 + 0.3 && abs(p.z) < rackSize.z / 2 + 0.3 && p.y > -0.3 && p.y < rackSize.y + 3
+        // Any higher would take in the counter, which the rack slides under.
+        abs(p.x) < rackSize.x / 2 + 0.3 && abs(p.z) < rackSize.z / 2 + 0.3 && p.y > -0.3 && p.y < rackSize.y + 1
     }
 
     /// True when nothing sticks out far enough to stop the door.
