@@ -442,6 +442,15 @@ final class PlayTests: XCTestCase {
         XCTAssertFalse(game.input.gripping)
     }
 
+    func testGrimeStaysOnTheSheetPan() {
+        // It lands somewhere else every time.
+        for _ in 0..<50 {
+            let bounds = DishKind.sheetPan.makeEntity().visualBounds(relativeTo: nil)
+            XCTAssertLessThan(bounds.max.z, 1.1)
+            XCTAssertGreaterThan(bounds.min.z, -1.1)
+        }
+    }
+
     func testLogoLoads() {
         XCTAssertGreaterThan(RootView.logo.size.width, 0)
     }
