@@ -26,6 +26,11 @@ func start(level: int, names: Array, clutter_count := 0) -> void:
 	await run(3)
 
 
+## Whether this round has earned exactly these.
+func has_earned(achievements: Array) -> bool:
+	return game.achievements.size() == achievements.size() and game.achievements.has_all(achievements)
+
+
 func run(seconds: float) -> void:
 	for i in int(seconds * 60):
 		await physics_frame
@@ -120,8 +125,10 @@ func test_closing_with_dishes_left_out() -> void:
 	game.dishes[1].teleport(Kitchen.RACK_HOME + Vector3(0, -0.2, 2))
 	await run(3)
 	game.dishes[2].teleport(Kitchen.RACK_HOME + Vector3(1, 0.5, 2))
+	check(has_earned([]))
 	await run(5)
 	check(game.phase == Game.Phase.DONE)
+	check(has_earned([Achievement.GOOD_ENOUGH]), game.achievements)
 	check(", ".join(game.results) == "Bowl: Clean, Mug: Still dirty: left out, Glass: Still dirty: left out", game.results)
 	check(game.penalty == 2 * Scoring.LEFT_OUT_PENALTY, game.penalty)
 	check(game.points() == Scoring.Score.new(1, 3, game.total(), Level.ALL[0]).points(), game.points())
@@ -223,6 +230,7 @@ func test_toaster_in_the_sink_trips_the_breaker() -> void:
 	await run(3)
 	check(not game.is_dark)
 	check(sounds.count("zap") == 1, "a toaster only dies once")
+	check(has_earned([Achievement.BATH_BOMB]), "counts mid-round")
 
 
 ## Starts a round with only a radio on the counter, counting its clicks.
@@ -264,6 +272,7 @@ func test_radio_in_the_sink() -> void:
 		await run(1)
 		check(game.is_radio_dead and not game.radio.power_light.visible)
 		check(game.is_dark == is_on and ("zap" in sounds) == is_on, sounds)
+		check(has_earned([Achievement.UNPLUGGED]), game.achievements)
 		check(game._deeds.keys() == [Deed.KILLED_RADIO], game._deeds)
 
 
@@ -348,6 +357,7 @@ func test_untouched_overflow_brings_down_the_floor() -> void:
 	check(game.note == Deed.COMPLAINTS[Deed.COLLAPSED] and "applause" not in sounds, game.note)
 	check(not game.beats(INF), "a lost round is never a best time")
 	check(game.is_radio_dead, "the radio fell too")
+	check(has_earned([Achievement.OPEN_CONCEPT]), "falling isn't unplugging")
 	check(game._collapse._pieces.all(func(piece: Collapse.Piece) -> bool: return not piece.node.visible), "everything fell")
 
 
@@ -372,6 +382,7 @@ func test_turning_off_the_tap_saves_the_floor() -> void:
 	check(game.phase == Game.Phase.CLOSING, game.message)
 	await run(8)
 	check(game.phase == Game.Phase.DONE and not game.is_lost and game.beats(INF), game.results)
+	check(game.total() > 60 and has_earned([Achievement.DID_THE_DISHES]), "spotless, but slow")
 
 
 func test_flood_damage_adds_up() -> void:
@@ -438,6 +449,7 @@ func test_dish_soap_foams() -> void:
 	await wash("dish soap")
 	check(game.foam != null and game.note == Deed.COMPLAINTS[Deed.FOAMED], game.note)
 	check(game.score.is_spotless(), "clutter doesn't count")
+	check(has_earned([Achievement.BUBBLE_TROUBLE, Achievement.DID_THE_DISHES, Achievement.SPEED_CYCLE]), game.achievements)
 
 
 func test_broken_dishes_count_against_the_score() -> void:
@@ -495,6 +507,7 @@ func test_disposal_eats_a_glass_but_not_a_pot() -> void:
 	await run(6)
 	check(not is_instance_valid(glass) and is_instance_valid(pot))
 	check(game.penalty == Scoring.BROKEN_PENALTY)
+	check(has_earned([Achievement.FEEDING_TIME]), game.achievements)
 
 
 func test_cat_clears_the_counter_then_blocks_the_rack() -> void:
@@ -515,6 +528,7 @@ func test_cat_clears_the_counter_then_blocks_the_rack() -> void:
 
 	await click(game.cat.position + Vector3(0, 0.9, 0))
 	check(game.cat and game.cat.mood == Cat.Mood.LEAVING)
+	check(not game.achievements.has(Achievement.NOT_MY_CAT), "it was shooed")
 	await run(5)
 	check(game.cat == null)
 	for prop in game.clutter:
@@ -523,6 +537,96 @@ func test_cat_clears_the_counter_then_blocks_the_rack() -> void:
 	await run(0.5)
 	await shove()
 	check(game.phase == Game.Phase.CLOSING, game.message)
+
+
+## Waits for the cat to settle in the rack.
+func invite_cat() -> void:
+	game.until_cat = 0
+	for i in 60:
+		await run(0.5)
+		if game.cat and game.cat.mood == Cat.Mood.NAPPING:
+			break
+	check(game.cat and game.cat.mood == Cat.Mood.NAPPING)
+
+
+func test_cat_finishes_its_nap() -> void:
+	await start(0, ["bowl"])
+	await invite_cat()
+	await run(13)
+	check(not game.achievements.has(Achievement.NOT_MY_CAT))
+	await run(1.5)
+	check(game.cat.mood == Cat.Mood.LEAVING and game.achievements.has(Achievement.NOT_MY_CAT))
+
+
+func test_slammed_cat_earns_nothing() -> void:
+	await start(2, ["bowl"])
+	game._until_slam = INF
+	await invite_cat()
+	game._until_slam = 5
+	await run(6)
+	check(game.cat.mood == Cat.Mood.LEAVING and not game.achievements.has(Achievement.NOT_MY_CAT))
+
+
+func test_spotless_on_the_1974() -> void:
+	await start(2, ["bowl"])
+	set_in_rack(game.dishes[0], -2)
+	await run(1)
+	for i in 3:
+		await shove()
+		await run(1)
+	check(game.phase == Game.Phase.CLOSING, game.message)
+	await run(7)
+	check(has_earned([Achievement.DID_THE_DISHES, Achievement.LIKE_THIS, Achievement.SPEED_CYCLE]), game.results)
+
+
+func test_breaking_three_dishes() -> void:
+	await start(0, ["glass", "glass", "glass"])
+	for broken: int in [1, 2, 3]:
+		game.dishes[0].teleport(Vector3(0, 7, 4.5))
+		await run(2)
+		check(game.dishes.size() == 3 - broken)
+		check(has_earned([Achievement.GREEK_WEDDING] if broken == 3 else []), game.achievements)
+	check(game.phase == Game.Phase.PLAYING)
+
+
+func press(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event)
+
+
+func test_achievements_pop_up_and_get_listed() -> void:
+	var folder := DirAccess.create_temp("dishwasher")
+	var main := start_main(folder)
+	check(main._list_button.text == "Achievements 0/12", main._list_button.text)
+	main._start(Level.ALL[0])
+	main._game.until_cat = INF
+	await run(0.5)
+	check(not main._popup.is_visible_in_tree())
+	main._game._deeds[Deed.ZAPPED] = true
+	main._game._deeds[Deed.FED_DISPOSAL] = true
+	await run(1)
+	check(main._popup.is_visible_in_tree() and main._popup_label.text == "Achievement: Bath Bomb", main._popup_label.text)
+	check(main._popup.mouse_filter == Control.MOUSE_FILTER_IGNORE and main._popup_label.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	await run(3)
+	check(main._popup.is_visible_in_tree() and main._popup_label.text == "Achievement: Feeding Time", main._popup_label.text)
+	await run(3)
+	check(not main._popup.is_visible_in_tree())
+
+	# Quitting right away still counts.
+	main._game._deeds[Deed.KILLED_RADIO] = true
+	await run(0.1)
+	press(KEY_ESCAPE)
+	check(main._menu.visible and main._list_button.text == "Achievements 3/12", main._list_button.text)
+	main._list_button.pressed.emit()
+	check(main._list.visible and not main._menu.visible)
+	var lines: Array = main._list_grid.get_children().map(
+		func(entry: Node) -> String: return "%s: %s" % [entry.get_child(0).text, entry.get_child(1).text])
+	check(lines.size() == 12 and "Bath Bomb: Gave the toaster a bath." in lines and "Good Enough: Not yet." in lines, lines)
+	press(KEY_ESCAPE)
+	check(main._menu.visible and not main._list.visible)
+	main.free()
 
 
 func slide(is_leaking: bool) -> float:

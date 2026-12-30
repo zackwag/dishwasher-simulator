@@ -1,5 +1,5 @@
 class_name Settings
-## Choices and best times, saved between launches.
+## Choices, records and achievements, saved between launches.
 
 ## Tests point this somewhere else.
 static var _path := "user://settings.cfg"

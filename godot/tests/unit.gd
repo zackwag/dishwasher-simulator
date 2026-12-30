@@ -380,6 +380,29 @@ func test_missing_or_damaged_settings_start_over() -> void:
 	check(Settings.read("song", "none") == "ragtime")
 
 
+# --- Achievements ---
+
+func test_achievements_are_earned_once() -> void:
+	relaunch_with('[game]\n\n"best The New One"=61.25\n')
+	check(Achievement.earned() == [])
+	check(Achievement.earn(Achievement.BATH_BOMB) == ["Bath Bomb"])
+	check(Achievement.earn(Achievement.BATH_BOMB) == [])
+	check(Achievement.earn(Achievement.GOOD_ENOUGH) == ["Good Enough"])
+	Settings._file = Settings._load()
+	check(Achievement.earned() == ["Bath Bomb", "Good Enough"], Achievement.earned())
+	check(Achievement.earn(Achievement.BATH_BOMB) == [], "still earned")
+	check(Settings.read("best The New One", INF) == 61.25)
+
+
+func test_the_last_achievement_completes_the_set() -> void:
+	relaunch_with("")
+	check(Achievement.NAMES.size() == 12 and Achievement.HOW.size() == 12 and Achievement.FULL_SET == 11)
+	for i in 10:
+		check(Achievement.earn(i) == [Achievement.NAMES[i]], Achievement.NAMES[i])
+	check(Achievement.earn(Achievement.GREEK_WEDDING) == ["Greek Wedding", "Full Set"])
+	check(Achievement.earned().size() == 12)
+
+
 # --- Everything else ---
 
 func test_clock() -> void:

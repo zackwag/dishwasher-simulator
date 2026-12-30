@@ -12,6 +12,9 @@ var _menu := ColorRect.new()
 var _bests: Array[Label] = []
 var _song_picker := OptionButton.new()
 var _play_button := Button.new()
+var _list_button := _button("", _show_list)
+var _list := ColorRect.new()
+var _list_grid := GridContainer.new()
 
 var _hud := Control.new()
 var _blackout := ColorRect.new()
@@ -23,6 +26,11 @@ var _penalty_label := _label("", 18, true)
 var _message_label := _label("", 28, true)
 var _help_label := _label("Hold click to grab   A/D roll   Q/E tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu", 16)
 var _results := HBoxContainer.new()
+var _popup := PanelContainer.new()
+var _popup_label := _label("", 18, true)
+## Achievements waiting to pop up, one at a time.
+var _popups: Array[String] = []
+var _popup_time := 0.0
 
 
 func _ready() -> void:
@@ -32,6 +40,7 @@ func _ready() -> void:
 	add_child(layer)
 	_build_hud(layer)
 	_build_menu(layer)
+	_build_list(layer)
 	_show_menu()
 
 
@@ -43,6 +52,7 @@ func _start(level: Level) -> void:
 	_game.sounded.connect(_jukebox.play)
 	_game.radio_clicked.connect(_jukebox.toggle_playing)
 	_game.finished.connect(_show_results)
+	_game.earned.connect(func(achievement: int) -> void: _popups.append_array(Achievement.earn(achievement)))
 	add_child(_game)
 	_reflection = Reflection.new(_game.kitchen)
 	_game.add_child(_reflection)
@@ -69,6 +79,10 @@ func _end_round() -> void:
 func _show_menu() -> void:
 	_end_round()
 	_hud.hide()
+	_list.hide()
+	_popups.clear()
+	_popup_time = 0
+	_list_button.text = "Achievements %d/%d" % [Achievement.earned().size(), Achievement.NAMES.size()]
 	for i in Level.ALL.size():
 		var best: float = Settings.read("best " + Level.ALL[i].name, INF)
 		var points: int = Settings.read("points " + Level.ALL[i].name, 0)
@@ -86,11 +100,40 @@ func _set_night(is_night: bool) -> void:
 		_reflection.match_light(_game.kitchen)
 
 
-func _process(_dt: float) -> void:
+func _show_list() -> void:
+	for child in _list_grid.get_children():
+		child.free()
+	var earned := Achievement.earned()
+	for i in Achievement.NAMES.size():
+		var is_earned := Achievement.NAMES[i] in earned
+		var entry := VBoxContainer.new()
+		entry.custom_minimum_size.x = 440
+		entry.add_theme_constant_override("separation", 0)
+		entry.add_child(_label(Achievement.NAMES[i], 21, true))
+		entry.add_child(_label(Achievement.HOW[i] if is_earned else "Not yet.", 17))
+		entry.modulate.a = 1.0 if is_earned else 0.6
+		_list_grid.add_child(entry)
+	_menu.hide()
+	_list.show()
+
+
+func _update_popup(dt: float) -> void:
+	_popup_time -= dt
+	if _popup_time > 0:
+		return
+	_popup.visible = not _popups.is_empty()
+	if _popups:
+		_popup_label.text = "Achievement: " + _popups.pop_front()
+		_popup_time = 3
+		_jukebox.play("pop", 0.4)
+
+
+func _process(dt: float) -> void:
 	_song_picker.selected = Jukebox.SONGS.keys().find(_jukebox.song)
 	_play_button.text = "Pause" if _jukebox.is_playing else "Play"
 	if not _game:
 		return
+	_update_popup(dt)
 	var camera := _game.kitchen.camera
 	var mouse := get_viewport().get_mouse_position()
 	_game.ray_origin = camera.project_ray_origin(mouse)
@@ -157,7 +200,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_night(not _is_night)
 		KEY_R when _game:
 			_start(_game.level)
-		KEY_ESCAPE when _game:
+		KEY_ESCAPE when _game or _list.visible:
 			_show_menu()
 
 
@@ -237,6 +280,15 @@ func _build_hud(layer: CanvasLayer) -> void:
 	_pin(_help_label, Control.PRESET_CENTER_BOTTOM)
 	_results.add_theme_constant_override("separation", 32)
 	_pin(_results, Control.PRESET_CENTER)
+	var paper := _card(Color(1, 0.92, 0.45), 8, 6)
+	paper.content_margin_left = 16
+	paper.content_margin_right = 16
+	paper.shadow_color = Color(0, 0, 0, 0.3)
+	paper.shadow_size = 4
+	_popup.add_theme_stylebox_override("panel", paper)
+	_popup.add_child(_popup_label)
+	_popup.hide()
+	_pin(_popup, Control.PRESET_CENTER_TOP)
 
 
 ## Anchored to a corner, edge or the middle, and growing away from it.
@@ -307,12 +359,32 @@ func _build_menu(layer: CanvasLayer) -> void:
 		_song_picker.add_item(title)
 	_song_picker.item_selected.connect(func(i: int) -> void: _jukebox.select(Jukebox.SONGS.keys()[i]))
 	music.add_child(_song_picker)
+	music.add_child(_list_button)
 	column.add_child(music)
 
 	column.add_child(_centered(_label("""Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
 A / D: roll wrist   Q / E: tilt wrist   To close: grab the front edge of the rack and push it in
 M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu""", 15)))
 	column.add_child(_centered(_label("Plates go on edge. Everything else goes face down.", 16, true)))
+
+
+func _build_list(layer: CanvasLayer) -> void:
+	_list.color = CREAM
+	_fill(_list)
+	layer.add_child(_list)
+	var center := CenterContainer.new()
+	_fill(center)
+	_list.add_child(center)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 32)
+	center.add_child(column)
+	column.add_child(_centered(_label("Achievements", 34, true)))
+	_list_grid.columns = 2
+	_list_grid.add_theme_constant_override("v_separation", 22)
+	column.add_child(_list_grid)
+	var back := _button("Back", _show_menu)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(back)
 
 
 static func _fill(control: Control) -> void:

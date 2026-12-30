@@ -118,15 +118,18 @@ enum Sounds {
     }
 
     /// Plays a bundled recording, or failing that a macOS system sound.
-    static func play(_ name: String) {
+    static func play(_ name: String, volume: Float = 1) {
         guard let url = Assets.url(name, "m4a"), let player = try? AVAudioPlayer(contentsOf: url) else {
             // Copied because a shared NSSound won't overlap itself.
-            (NSSound(named: name)?.copy() as? NSSound)?.play()
+            let sound = NSSound(named: name)?.copy() as? NSSound
+            sound?.volume = volume
+            sound?.play()
             return
         }
         // A player falls silent once released, so hold on to it until it's done.
         playing.removeAll { !$0.isPlaying }
         playing.append(player)
+        player.volume = volume
         // The crowd needs a beat to notice.
         player.play(atTime: player.deviceCurrentTime + (name == "gasp" ? 0.35 : 0))
         if name.hasSuffix("-break") || name == "zap" {

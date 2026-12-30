@@ -116,6 +116,31 @@ final class RulesTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testAchievementsAreEarnedOnce() {
+        borrowDefaults(["achievements"]) {
+            XCTAssertEqual(Achievement.earn([]), [])
+            XCTAssertNil(UserDefaults.standard.object(forKey: "achievements"))
+            XCTAssertEqual(Achievement.earn([.bathBomb, .unplugged]), [.bathBomb, .unplugged])
+            XCTAssertEqual(Achievement.earn([.bathBomb, .goodEnough]), [.goodEnough])
+            XCTAssertEqual(UserDefaults.standard.stringArray(forKey: "achievements"), ["Good Enough", "Bath Bomb", "Unplugged"])
+            XCTAssertEqual(Achievement.earned, [.goodEnough, .bathBomb, .unplugged])
+        }
+    }
+
+    @MainActor
+    func testTheLastAchievementCompletesTheSet() {
+        borrowDefaults(["achievements"]) {
+            let others = Achievement.allCases.filter { $0 != .fullSet }
+            XCTAssertEqual(others.count, 11)
+            for achievement in others.dropLast() {
+                XCTAssertEqual(Achievement.earn([achievement]), [achievement])
+            }
+            XCTAssertEqual(Achievement.earn([.greekWedding]), [.greekWedding, .fullSet])
+            XCTAssertEqual(Achievement.earn(Set(others)), [])
+        }
+    }
+
     func testClock() {
         let expected: [Float: String] = [
             0: "0:00.0", 5.3: "0:05.3", 59.94: "0:59.9", 59.96: "1:00.0", 60: "1:00.0",

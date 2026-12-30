@@ -2,6 +2,7 @@ import AVFoundation
 import DishwasherCore
 @testable import DishwasherSimulator
 import RealityKit
+import SwiftUI
 import XCTest
 
 /// Plays the real game loop headlessly, with a bot moving the hand.
@@ -174,8 +175,10 @@ final class PlayTests: XCTestCase {
         teleport(game.dishes[1].entity, to: Kitchen.rackHome + [0, -0.2, 2])
         try run(3)
         teleport(game.dishes[2].entity, to: Kitchen.rackHome + [1, 0.5, 2])
+        XCTAssertEqual(game.state.earned, [])
         try run(5)
         XCTAssertEqual(game.state.phase, .done)
+        XCTAssertEqual(game.state.earned, [.goodEnough])
         XCTAssertEqual(game.state.results, ["Bowl: Clean", "Mug: Still dirty: left out", "Glass: Still dirty: left out"])
         XCTAssertEqual(game.state.penalty, 2 * Penalty.leftOut)
         XCTAssertEqual(game.state.score, Score(clean: 1, of: 3, time: game.state.total, level: .new))
@@ -276,6 +279,7 @@ final class PlayTests: XCTestCase {
         try run(3)
         XCTAssertFalse(game.state.isDark)
         XCTAssertEqual(sounds.filter { $0 == "zap" }.count, 1, "a toaster only dies once")
+        XCTAssertEqual(game.state.earned, [.bathBomb], "counts mid-round")
     }
 
     /// Starts a round with only a radio on the counter.
@@ -326,6 +330,7 @@ final class PlayTests: XCTestCase {
             XCTAssertTrue(game.state.isRadioDead)
             XCTAssertEqual(game.state.isDark, isOn)
             XCTAssertEqual(sounds.contains("zap"), isOn)
+            XCTAssertEqual(game.state.earned, [.unplugged])
         }
     }
 
@@ -439,6 +444,7 @@ final class PlayTests: XCTestCase {
         XCTAssertFalse(game.isOverflowing)
         XCTAssertEqual(game.state.note, Deed.collapsed.complaint)
         XCTAssertTrue(game.state.isRadioDead, "the radio fell too")
+        XCTAssertEqual(game.state.earned, [.openConcept], "falling isn't unplugging")
         XCTAssertFalse(sounds.contains("applause"))
         XCTAssertFalse(game.state.beats(.infinity), "a lost round is never a best time")
         XCTAssertEqual(game.state.points, 0)
@@ -478,6 +484,8 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.phase, .done)
         XCTAssertFalse(game.state.isLost)
         XCTAssertTrue(game.state.beats(.infinity))
+        XCTAssertGreaterThan(game.state.total, 60)
+        XCTAssertEqual(game.state.earned, [.didTheDishes], "spotless, but slow")
     }
 
     func testFloodDamageAddsUp() throws {
@@ -531,6 +539,7 @@ final class PlayTests: XCTestCase {
         XCTAssertNotNil(game.foam)
         XCTAssertEqual(game.state.score?.isSpotless, true, "clutter doesn't count")
         XCTAssertEqual(game.state.note, Deed.foamed.complaint)
+        XCTAssertEqual(game.state.earned, [.bubbleTrouble, .didTheDishes, .speedCycle])
     }
 
     func testBrokenDishesCountAgainstTheScore() throws {
@@ -560,6 +569,7 @@ final class PlayTests: XCTestCase {
         XCTAssertNil(glass.parent)
         XCTAssertNotNil(pot.parent)
         XCTAssertEqual(game.state.penalty, Penalty.broken)
+        XCTAssertEqual(game.state.earned, [.feedingTime])
     }
 
     func testCatClearsTheCounterThenBlocksTheRack() throws {
@@ -582,6 +592,7 @@ final class PlayTests: XCTestCase {
         try grip(true)
         try grip(false)
         XCTAssertEqual(cat.mood, .leaving)
+        XCTAssertFalse(game.state.earned.contains(.notMyCat), "it was shooed")
         try run(5)
         XCTAssertNil(game.cat)
         for (_, entity) in game.clutter where entity.position.y < Kitchen.counterTop {
@@ -590,6 +601,58 @@ final class PlayTests: XCTestCase {
         try run(0.5)
         try shove()
         XCTAssertEqual(game.state.phase, .closing, game.state.message)
+    }
+
+    func testCatFinishesItsNap() throws {
+        try start(.new, [.bowl])
+        game.untilCat = 0
+        for _ in 0..<60 where game.cat?.mood != .napping {
+            try run(0.5)
+        }
+        XCTAssertEqual(game.cat?.mood, .napping)
+        try run(13)
+        XCTAssertFalse(game.state.earned.contains(.notMyCat))
+        try run(1.5)
+        XCTAssertEqual(game.cat?.mood, .leaving)
+        XCTAssertTrue(game.state.earned.contains(.notMyCat))
+    }
+
+    func testSpotlessOnThe1974() throws {
+        try start(.seventies, [.bowl])
+        game.untilLeak = .infinity
+        setInRack(game.dishes[0], x: -2)
+        try run(1)
+        for _ in 0..<3 {
+            try shove()
+            try run(1)
+        }
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
+        try run(7)
+        XCTAssertEqual(game.state.earned, [.didTheDishes, .likeThis, .speedCycle], "\(game.state.results)")
+    }
+
+    func testBreakingThreeDishes() throws {
+        try start(.new, [.glass, .glass, .glass])
+        for broken in 1...3 {
+            teleport(game.dishes[0].entity, to: [0, 7, 4.5])
+            try run(2)
+            XCTAssertEqual(game.dishes.count, 3 - broken)
+            XCTAssertEqual(game.state.earned, broken == 3 ? [.greekWedding] : [])
+        }
+        XCTAssertEqual(game.state.phase, .playing)
+    }
+
+    func testEscapeClosesTheAchievements() throws {
+        var isClosed = false
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 600), styleMask: .titled, backing: .buffered, defer: true)
+        window.contentView = NSHostingView(rootView: AchievementList(earned: []) { isClosed = true })
+        window.contentView?.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        let escape = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil,
+            characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+        XCTAssertTrue(window.performKeyEquivalent(with: escape))
+        XCTAssertTrue(isClosed)
     }
 
     func testNightSwapsTheLights() async {

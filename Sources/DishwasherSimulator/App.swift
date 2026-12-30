@@ -49,6 +49,44 @@ struct StickyNote: View {
     }
 }
 
+struct AchievementPopup: View {
+    let achievement: Achievement
+
+    var body: some View {
+        Text("Achievement: \(achievement.rawValue)")
+            .foregroundStyle(.black)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background(Color(red: 1, green: 0.92, blue: 0.45), in: RoundedRectangle(cornerRadius: 8))
+            .compositingGroup()
+            .shadow(radius: 4, y: 2)
+            .allowsHitTesting(false)
+    }
+}
+
+struct AchievementList: View {
+    let earned: Set<Achievement>
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Text("Achievements").font(.largeTitle.bold())
+            LazyVGrid(columns: [GridItem(.fixed(340)), GridItem(.fixed(340))], spacing: 18) {
+                ForEach(Achievement.allCases, id: \.self) { achievement in
+                    let isEarned = earned.contains(achievement)
+                    VStack(alignment: .leading) {
+                        Text(achievement.rawValue).font(.title3.bold())
+                        Text(isEarned ? achievement.how : "Not yet.")
+                    }
+                    .foregroundStyle(.black.opacity(isEarned ? 1 : 0.6))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            Button("Back", action: onClose).keyboardShortcut(.cancelAction)
+        }
+    }
+}
+
 struct SongPicker: View {
     @Binding var song: Song
 
@@ -90,6 +128,9 @@ struct RootView: View {
     @State private var state = Snapshot()
     @State private var isRecord = false
     @State private var isPointsRecord = false
+    /// Waiting to pop up, one at a time.
+    @State private var popups: [Achievement] = []
+    @State private var isListing = false
     @AppStorage("music") private var isMusicOn = true
     @AppStorage("song") private var song = Song.buySomething
     @AppStorage("night") private var isNight = false
@@ -98,6 +139,7 @@ struct RootView: View {
         content.onChange(of: waterVolume) { Sounds.setWater(volume: $1) }
             .onChange(of: game != nil && state.isRadioDead) { Music.isRadioDead = $1 }
             .onChange(of: isMusicOn) { game?.isRadioOn = $1 }
+            .onChange(of: game == nil) { popups = [] }
     }
 
     private var waterVolume: Float {
@@ -120,7 +162,19 @@ struct RootView: View {
                 .ignoresSafeArea()
                 .overlay { hud(game.level) }
         } else {
-            menu
+            Group {
+                if isListing {
+                    AchievementList(earned: Achievement.earned) { isListing = false }
+                } else {
+                    menu
+                }
+            }
+            .foregroundStyle(.black)
+            .buttonStyle(.bordered)
+            .environment(\.colorScheme, .light)
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(red: 0.96, green: 0.86, blue: 0.68))
         }
     }
 
@@ -154,6 +208,7 @@ struct RootView: View {
                 Button(isMusicOn ? "Pause" : "Play", systemImage: isMusicOn ? "pause.fill" : "play.fill") { isMusicOn.toggle() }
                     .labelStyle(.iconOnly)
                 SongPicker(song: $song).frame(width: 360)
+                Button("Achievements \(Achievement.earned.count)/\(Achievement.allCases.count)") { isListing = true }
             }
             Text("""
             Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
@@ -163,12 +218,6 @@ struct RootView: View {
             .multilineTextAlignment(.center)
             Text("Plates go on edge. Everything else goes face down.").bold()
         }
-        .foregroundStyle(.black)
-        .buttonStyle(.bordered)
-        .environment(\.colorScheme, .light)
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(red: 0.96, green: 0.86, blue: 0.68))
     }
 
     private func hud(_ level: Level) -> some View {
@@ -183,6 +232,18 @@ struct RootView: View {
                     }
                 }
                 .monospacedDigit()
+            }
+            .overlay(alignment: .top) {
+                if let next = popups.first {
+                    AchievementPopup(achievement: next)
+                        .task(id: next) {
+                            Sounds.play("Pop", volume: 0.4)
+                            if (try? await Task.sleep(for: .seconds(3))) != nil {
+                                // Quitting may have cleared them already.
+                                popups.removeAll { $0 == next }
+                            }
+                        }
+                }
             }
             Text(state.message).font(.title.bold()).foregroundStyle(state.isDark || isNight ? .white : .black)
                 // It crosses the window, which is neither light nor dark.
@@ -237,6 +298,9 @@ struct RootView: View {
         next.onChange = { snapshot in
             if snapshot.phase == .done, state.phase != .done {
                 (isRecord, isPointsRecord) = Self.saveRecords(snapshot, level)
+            }
+            if snapshot.earned != state.earned {
+                popups += Achievement.earn(snapshot.earned)
             }
             state = snapshot
         }

@@ -73,6 +73,10 @@ The hand raises and lowers itself over the counter's edge, the rack and other di
 - The Rental pays x1.5 and The 1974 pays x2. A round that takes the floor with it pays nothing.
 - The menu keeps your best points and your best time for each dishwasher. They don't have to come from the same round.
 
+## Achievements
+
+There are 12, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
+
 ## Bad ideas
 
 - Everything on the counter can be picked up, thrown, or knocked onto the floor.

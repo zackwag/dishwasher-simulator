@@ -77,7 +77,7 @@ func set_water(volume: float) -> void:
 		_water.playing = volume > 0
 
 
-func play(sound: String) -> void:
+func play(sound: String, volume := 1.0) -> void:
 	if sound.ends_with("-break") or sound == "zap":
 		_scratch()
 		_hush = 2.5
@@ -86,6 +86,7 @@ func play(sound: String) -> void:
 		await get_tree().create_timer(0.35).timeout
 	var player := AudioStreamPlayer.new()
 	player.stream = load("res://audio/%s.ogg" % sound)
+	player.volume_linear = volume
 	player.finished.connect(player.queue_free)
 	add_child(player)
 	player.play()
