@@ -5,7 +5,7 @@ on:
     branches: [main]
   # Any base branch, so stacked PRs get checked too.
   pull_request: {}
-  # Release Please attaches this build to each Windows release.
+  # Release Please attaches these builds to each Windows release.
   workflow_call: {}
 
 permissions:
@@ -15,9 +15,29 @@ env:
   GODOT: 4.8-stable
 
 jobs:
-  windows:
-    name: Windows
-    runs-on: windows-latest
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            editor: win64.exe
+            console: win64_console.exe
+            template: windows_release_x86_64.exe
+            data: $APPDATA/Godot
+            game: Dishwasher Simulator.exe
+            artifact: godot/export/Dishwasher Simulator.exe
+          - name: Linux
+            os: ubuntu-latest
+            editor: linux.x86_64
+            console: linux.x86_64
+            template: linux_release.x86_64
+            data: $HOME/.local/share/godot
+            game: Dishwasher Simulator.x86_64
+            artifact: Dishwasher-Simulator-Linux.tar.gz
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
@@ -29,43 +49,48 @@ jobs:
         id: cache
         with:
           path: engine
-          key: godot-${{ env.GODOT }}-windows
+          key: godot-${{ env.GODOT }}-${{ matrix.name }}
 
-      - name: Download Godot and its Windows export template
+      - name: Download Godot and its export template
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           mkdir engine && cd engine
           url="https://github.com/godotengine/godot/releases/download/$GODOT"
-          editor="Godot_v${GODOT}_win64.exe.zip"
+          editor="Godot_v${GODOT}_${{ matrix.editor }}.zip"
           templates="Godot_v${GODOT}_export_templates.tpz"
           curl -fsSLO "$url/$editor" -O "$url/$templates" -O "$url/SHA512-SUMS.txt"
           grep -E "  ($editor|$templates)$" SHA512-SUMS.txt | sha512sum -c
           7z e "$editor" -y > /dev/null
-          7z e "$templates" -y templates/windows_release_x86_64.exe templates/version.txt > /dev/null
+          7z e "$templates" -y "templates/${{ matrix.template }}" templates/version.txt > /dev/null
           rm "$editor" "$templates"
 
       - name: Test
         run: |
-          godot="engine/Godot_v${GODOT}_win64_console.exe"
+          godot="engine/Godot_v${GODOT}_${{ matrix.console }}"
           "$godot" --headless --path godot --import
           "$godot" --headless --path godot --fixed-fps 60 --script tests/run.gd
 
       - name: Export
         run: |
-          templates="$APPDATA/Godot/export_templates/${GODOT/-/.}"
+          templates="${{ matrix.data }}/export_templates/${GODOT/-/.}"
           mkdir -p "$templates" godot/export
-          cp engine/windows_release_x86_64.exe engine/version.txt "$templates/"
-          "engine/Godot_v${GODOT}_win64_console.exe" --headless --path godot --export-release Windows
+          cp "engine/${{ matrix.template }}" engine/version.txt "$templates/"
+          "engine/Godot_v${GODOT}_${{ matrix.console }}" --headless --path godot --export-release ${{ matrix.name }}
           ls -l godot/export
 
       - name: Start the exported game
         run: |
-          "godot/export/Dishwasher Simulator.exe" --headless --quit-after 300 --log-file "$PWD/game.log"
+          "godot/export/${{ matrix.game }}" --headless --quit-after 300 --log-file "$PWD/game.log"
           cat game.log
           ! grep -E "SCRIPT ERROR|Parse Error|Failed" game.log
 
+      # A tarball, because a plain download loses the executable bit.
+      - name: Pack the Linux game
+        if: runner.os == 'Linux'
+        run: tar -czf "${{ matrix.artifact }}" -C godot/export "${{ matrix.game }}"
+
       - uses: actions/upload-artifact@v7
         with:
-          name: Dishwasher Simulator for Windows
-          path: godot/export/Dishwasher Simulator.exe
+          name: Dishwasher Simulator for ${{ matrix.name }}
+          path: ${{ matrix.artifact }}
           if-no-files-found: error

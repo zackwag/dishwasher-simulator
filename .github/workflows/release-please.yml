@@ -44,7 +44,7 @@ jobs:
     secrets: inherit
 
   windows:
-    name: Windows app
+    name: Windows and Linux apps
     needs: release-please
     if: ${{ needs.release-please.outputs.windows_created == 'true' }}
     permissions:
@@ -52,8 +52,10 @@ jobs:
     uses: ./.github/workflows/godot.yml
 
   attach-windows:
-    name: Attach the Windows app
+    name: Attach the Windows and Linux apps
     needs: [release-please, windows]
+    # Still runs when a build fails, so a broken Linux build can't hold back Windows.
+    if: ${{ !cancelled() && needs.release-please.outputs.windows_created == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -66,4 +68,4 @@ jobs:
           TAG: ${{ needs.release-please.outputs.windows_tag }}
         run: |
           mv "Dishwasher Simulator.exe" Dishwasher-Simulator-Windows.exe
-          gh release upload "$TAG" Dishwasher-Simulator-Windows.exe --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" Dishwasher-Simulator-* --clobber --repo "$GITHUB_REPOSITORY"
