@@ -1,6 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "simple",
+  "separate-pull-requests": true,
+  "bootstrap-sha": "46a43c74681153d2721120e201e38f10ea85b158",
   "changelog-sections": [
     {
       "type": "feat",
@@ -29,10 +31,12 @@
   ],
   "packages": {
     ".": {
-      "changelog-path": "CHANGELOG.md",
-      "include-component-in-tag": false,
-      "initial-version": "0.1.0",
+      "component": "mac",
+      "exclude-paths": ["godot"],
       "extra-files": ["scripts/make-app.sh"]
+    },
+    "godot": {
+      "component": "windows"
     }
   }
 }

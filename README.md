@@ -23,7 +23,16 @@ godot --headless --path godot --export-release Windows
 godot --headless --path godot --export-release macOS
 ```
 
-Each [release](https://github.com/zackwag/dishwasher-simulator/releases) from 0.2.0 on has both apps attached. Local exports land in `godot/export/`. Neither is signed with a paid certificate, so Windows and macOS will warn before opening a downloaded copy.
+Exports land in `godot/export/`.
+
+## Releases
+
+Mac and Windows [releases](https://github.com/zackwag/dishwasher-simulator/releases) have their own versions and changelogs. Changes under `godot/` go into Windows releases, and everything else goes into Mac releases.
+
+- `mac-v*` has the Swift version, signed and notarized, for Apple silicon and Intel.
+- `windows-v*` has the Godot version. It isn't signed, so Windows warns before opening it.
+
+Mac releases need these repository secrets: `CERTIFICATE_P12` (a Developer ID Application certificate and its key, exported as `.p12` and base64-encoded), `CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_PASSWORD` and `TEAM_ID`. To check them, run the `Mac app` workflow without a tag.
 
 ## Controls
 

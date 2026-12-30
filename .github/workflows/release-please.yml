@@ -17,8 +17,10 @@ jobs:
     if: ${{ !github.event.repository.is_template }}
     runs-on: ubuntu-latest
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      mac_created: ${{ steps.release.outputs.release_created }}
+      mac_tag: ${{ steps.release.outputs.tag_name }}
+      windows_created: ${{ steps.release.outputs['godot--release_created'] }}
+      windows_tag: ${{ steps.release.outputs['godot--tag_name'] }}
     steps:
       - name: Create / update release PR, or tag + publish a GitHub Release
         id: release
@@ -30,17 +32,28 @@ jobs:
           # release PR's required checks would never report.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
-  build:
-    name: Build apps
+  mac:
+    name: Mac app
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    if: ${{ needs.release-please.outputs.mac_created == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/mac-app.yml
+    with:
+      tag: ${{ needs.release-please.outputs.mac_tag }}
+    secrets: inherit
+
+  windows:
+    name: Windows app
+    needs: release-please
+    if: ${{ needs.release-please.outputs.windows_created == 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/godot.yml
 
-  attach:
-    name: Attach apps to the release
-    needs: [release-please, build]
+  attach-windows:
+    name: Attach the Windows app
+    needs: [release-please, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -50,8 +63,7 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
+          TAG: ${{ needs.release-please.outputs.windows_tag }}
         run: |
           mv "Dishwasher Simulator.exe" Dishwasher-Simulator-Windows.exe
-          mv "Dishwasher Simulator.zip" Dishwasher-Simulator-macOS.zip
-          gh release upload "$TAG" Dishwasher-Simulator-Windows.exe Dishwasher-Simulator-macOS.zip --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" Dishwasher-Simulator-Windows.exe --clobber --repo "$GITHUB_REPOSITORY"

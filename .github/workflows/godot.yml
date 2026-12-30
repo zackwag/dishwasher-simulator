@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Release Please attaches these builds to each release.
+  # Release Please attaches this build to each Windows release.
   workflow_call: {}
 
 permissions:
@@ -29,9 +29,9 @@ jobs:
         id: cache
         with:
           path: engine
-          key: godot-${{ env.GODOT }}-windows-macos
+          key: godot-${{ env.GODOT }}-windows
 
-      - name: Download Godot and its export templates
+      - name: Download Godot and its Windows export template
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           mkdir engine && cd engine
@@ -41,7 +41,7 @@ jobs:
           curl -fsSLO "$url/$editor" -O "$url/$templates" -O "$url/SHA512-SUMS.txt"
           grep -E "  ($editor|$templates)$" SHA512-SUMS.txt | sha512sum -c
           7z e "$editor" -y > /dev/null
-          7z e "$templates" -y templates/windows_release_x86_64.exe templates/macos.zip templates/version.txt > /dev/null
+          7z e "$templates" -y templates/windows_release_x86_64.exe templates/version.txt > /dev/null
           rm "$editor" "$templates"
 
       - name: Test
@@ -54,9 +54,8 @@ jobs:
         run: |
           templates="$APPDATA/Godot/export_templates/${GODOT/-/.}"
           mkdir -p "$templates" godot/export
-          cp engine/windows_release_x86_64.exe engine/macos.zip engine/version.txt "$templates/"
+          cp engine/windows_release_x86_64.exe engine/version.txt "$templates/"
           "engine/Godot_v${GODOT}_win64_console.exe" --headless --path godot --export-release Windows
-          "engine/Godot_v${GODOT}_win64_console.exe" --headless --path godot --export-release macOS
           ls -l godot/export
 
       - name: Start the exported game
@@ -69,10 +68,4 @@ jobs:
         with:
           name: Dishwasher Simulator for Windows
           path: godot/export/Dishwasher Simulator.exe
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Dishwasher Simulator for macOS
-          path: godot/export/Dishwasher Simulator.zip
           if-no-files-found: error

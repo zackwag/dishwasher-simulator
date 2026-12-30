@@ -1,0 +1,86 @@
+name: Mac app
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  # Checks that signing works, or retries a release with the current workflow,
+  # since a re-run uses the workflow as it was when the release was made.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to attach the app to, such as mac-v0.3.0. Leave empty to only build and notarize.
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Build, sign and notarize
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag }}
+      ZIP: Dishwasher-Simulator-macOS.zip
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Import the signing certificate
+        env:
+          CERTIFICATE_P12: ${{ secrets.CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE_P12" ]; then
+            echo "::error::Add the signing secrets listed in the README."
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/build.keychain"
+          password=$(uuidgen)
+          echo "$CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain"
+
+      - name: Build and sign
+        run: SIGN_IDENTITY="Developer ID Application" scripts/make-app.sh
+
+      - name: Notarize
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          app="Dishwasher Simulator.app"
+          login=(--apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$TEAM_ID")
+          ditto -c -k --keepParent "$app" "$ZIP"
+          result=$(xcrun notarytool submit "$ZIP" "${login[@]}" --wait --output-format json) || true
+          echo "$result"
+          if [ "$(jq -r .status <<< "$result")" != Accepted ]; then
+            xcrun notarytool log "$(jq -r .id <<< "$result")" "${login[@]}" || true
+            exit 1
+          fi
+          xcrun stapler staple "$app"
+          spctl --assess --type execute --verbose "$app"
+          # Zipped again to include the ticket, so the app opens offline too.
+          rm "$ZIP"
+          ditto -c -k --keepParent "$app" "$ZIP"
+
+      - name: Attach to the release
+        if: ${{ inputs.tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$ZIP" --clobber
