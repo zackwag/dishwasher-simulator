@@ -595,8 +595,10 @@ final class PlayTests: XCTestCase {
         XCTAssertFalse(game.state.earned.contains(.notMyCat), "it was shooed")
         try run(5)
         XCTAssertNil(game.cat)
-        for (_, entity) in game.clutter where entity.position.y < Kitchen.counterTop {
+        // Anything it pushed into the rack would jam the door. Disabled, so they can't knock each other back in.
+        for (_, entity) in game.clutter {
             teleport(entity, to: [-9, 1, 3])
+            entity.isEnabled = false
         }
         try run(0.5)
         try shove()
