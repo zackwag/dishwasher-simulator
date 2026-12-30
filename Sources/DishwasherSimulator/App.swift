@@ -239,7 +239,8 @@ struct RootView: View {
                         .task(id: next) {
                             Sounds.play("Pop", volume: 0.4)
                             if (try? await Task.sleep(for: .seconds(3))) != nil {
-                                popups.removeFirst()
+                                // Quitting may have cleared them already.
+                                popups.removeAll { $0 == next }
                             }
                         }
                 }
