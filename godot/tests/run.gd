@@ -124,6 +124,7 @@ func test_closing_with_dishes_left_out() -> void:
 	check(game.phase == Game.Phase.DONE)
 	check(", ".join(game.results) == "Bowl: Clean, Mug: Still dirty: left out, Glass: Still dirty: left out", game.results)
 	check(game.penalty == 2 * Scoring.LEFT_OUT_PENALTY, game.penalty)
+	check(game.points() == Scoring.Score.new(1, 3, game.total(), Level.ALL[0]).points(), game.points())
 	check(game.dishes.slice(1).all(func(prop: Prop) -> bool: return prop.position.y > Kitchen.SINK_FLOOR.y), "off the door")
 	check(game.note == Deed.COMPLAINTS[Deed.LEFT_SOME_OUT] and "applause" not in sounds, game.note)
 
@@ -436,6 +437,51 @@ func test_clutter_can_be_washed() -> void:
 func test_dish_soap_foams() -> void:
 	await wash("dish soap")
 	check(game.foam != null and game.note == Deed.COMPLAINTS[Deed.FOAMED], game.note)
+	check(game.score.is_spotless(), "clutter doesn't count")
+
+
+func test_broken_dishes_count_against_the_score() -> void:
+	await start(1, ["bowl", "glass"])
+	set_in_rack(game.dishes[0], -1.5)
+	game.dishes[1].teleport(Vector3(0, 7, 4.5))
+	await run(2)
+	check(game.dishes.size() == 1)
+	await shove()
+	check(game.phase == Game.Phase.CLOSING and game.score == null, game.message)
+	await run(7)
+	check(game.points() == Scoring.Score.new(1, 2, game.total(), Level.ALL[1]).points() and game.points() > 150, game.points())
+
+
+## The whole game, with its settings kept in a temporary folder.
+func start_main(folder: DirAccess, settings := "") -> Node:
+	Settings._path = folder.get_current_dir().path_join("settings.cfg")
+	FileAccess.open(Settings._path, FileAccess.WRITE).store_string(settings)
+	Settings._file = Settings._load()
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	return main
+
+
+func test_best_time_and_best_points_are_separate() -> void:
+	var folder := DirAccess.create_temp("dishwasher")
+	# As saved before there were points.
+	var main := start_main(folder, '[game]\n\n"best The New One"=61.25\n')
+	check(main._bests[0].text == "Best 1:01.3", main._bests[0].text)
+	var play := func(clean: int, time: float, is_lost := false) -> void:
+		main._start(Level.ALL[0])
+		main._game.time = time
+		main._game.is_lost = is_lost
+		main._game.score = null if is_lost else Scoring.Score.new(clean, 6, time, Level.ALL[0])
+		main._show_results()
+		main._show_menu()
+	play.call(6, 100.0)
+	check(main._bests[0].text == "Best 1:01.3\n1000 points", main._bests[0].text)
+	play.call(1, 50.0)
+	check(main._bests[0].text == "Best 0:50.0\n1000 points", main._bests[0].text)
+	play.call(0, 1.0, true)
+	Settings._file = Settings._load()
+	check(Settings.read("best The New One", INF) == 50.0 and Settings.read("points The New One", 0) == 1000)
+	main.free()
 
 
 func test_disposal_eats_a_glass_but_not_a_pot() -> void:

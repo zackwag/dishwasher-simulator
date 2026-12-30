@@ -89,6 +89,7 @@ struct RootView: View {
     @State private var game: Game?
     @State private var state = Snapshot()
     @State private var isRecord = false
+    @State private var isPointsRecord = false
     @AppStorage("music") private var isMusicOn = true
     @AppStorage("song") private var song = Song.buySomething
     @AppStorage("night") private var isNight = false
@@ -135,9 +136,15 @@ struct RootView: View {
                             Text(level.blurb)
                         }
                         Spacer()
-                        if let best = bestTime(level) {
-                            Text("Best \(clock(best))").monospacedDigit()
+                        VStack(alignment: .trailing) {
+                            if let best = Self.bestTime(level) {
+                                Text("Best \(clock(best))")
+                            }
+                            if let best = Self.bestPoints(level) {
+                                Text("\(String(best)) points")
+                            }
                         }
+                        .monospacedDigit()
                     }
                     .padding(8)
                     .frame(width: 520)
@@ -201,7 +208,13 @@ struct RootView: View {
         VStack(spacing: 8) {
             Text(state.isLost ? "The floor gave way" : isRecord ? "New best: \(clock(state.total))" : "Final time: \(clock(state.total))")
                 .font(.title.bold())
-            ForEach(Array(state.results.enumerated()), id: \.offset) { Text($1).fontWeight(.regular) }
+            Text((isPointsRecord ? "New best: " : "") + "\(state.points) points").font(.title3.bold())
+            if let score = state.score {
+                Text(score.sum).font(.callout)
+            }
+            VStack(spacing: 4) {
+                ForEach(Array(state.results.enumerated()), id: \.offset) { Text($1).fontWeight(.regular) }
+            }
             HStack {
                 Button("Again") { start(level) }.keyboardShortcut(.defaultAction)
                 Button("Menu") { game = nil }
@@ -217,23 +230,38 @@ struct RootView: View {
         let next = Game(level: level)
         state = Snapshot()
         isRecord = false
+        isPointsRecord = false
         next.isRadioOn = isMusicOn
         next.onRadioClick = { Music.togglePlaying() }
         next.onSound = { Sounds.play($0) }
         next.onChange = { snapshot in
             if snapshot.phase == .done, state.phase != .done {
-                isRecord = snapshot.beats(bestTime(level) ?? .infinity)
-                if isRecord {
-                    UserDefaults.standard.set(snapshot.total, forKey: "best.\(level.rawValue)")
-                }
+                (isRecord, isPointsRecord) = Self.saveRecords(snapshot, level)
             }
             state = snapshot
         }
         game = next
     }
 
-    private func bestTime(_ level: Level) -> Float? {
+    /// Saves whichever bests this round beat, and says which.
+    static func saveRecords(_ round: Snapshot, _ level: Level) -> (time: Bool, points: Bool) {
+        let isBestTime = round.beats(bestTime(level) ?? .infinity)
+        if isBestTime {
+            UserDefaults.standard.set(round.total, forKey: "best.\(level.rawValue)")
+        }
+        let isBestPoints = round.points > bestPoints(level) ?? 0
+        if isBestPoints {
+            UserDefaults.standard.set(round.points, forKey: "points.\(level.rawValue)")
+        }
+        return (isBestTime, isBestPoints)
+    }
+
+    static func bestTime(_ level: Level) -> Float? {
         UserDefaults.standard.object(forKey: "best.\(level.rawValue)") as? Float
+    }
+
+    static func bestPoints(_ level: Level) -> Int? {
+        UserDefaults.standard.object(forKey: "points.\(level.rawValue)") as? Int
     }
 }
 

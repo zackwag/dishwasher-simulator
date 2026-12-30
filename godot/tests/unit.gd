@@ -92,6 +92,41 @@ func test_only_the_stacked_dishes_are_blocked() -> void:
 	check(Scoring.judge([], []) == [])
 
 
+func points(clean: int, dishes: int, time: float, level := 0) -> int:
+	return Scoring.Score.new(clean, dishes, time, Level.ALL[level]).points()
+
+
+func test_points_add_up() -> void:
+	check(points(6, 6, 100) == 600 + 200 + 200)
+	check(points(6, 6, 300) == 800)
+	check(points(6, 6, 1000) == 800, "slow, but never negative")
+	check(points(3, 6, 100) == 300 + 100, "half the dishes, half the speed bonus")
+	check(points(0, 6, 10) == 0)
+	check(points(7, 7, 100, 1) == 1650)
+	check(points(8, 8, 100, 2) == 2400)
+	check(points(6, 7, 100.4, 1) == 1157, "1156.6 before rounding")
+	check(not Scoring.Score.new(5, 6, 10, Level.ALL[0]).is_spotless())
+	var sum := Scoring.Score.new(7, 7, 116.6, Level.ALL[1]).sum()
+	check(sum == "700 clean + 200 spotless + 183.4 speed, x1.5 for The Rental", sum)
+	sum = Scoring.Score.new(1, 8, 400, Level.ALL[2]).sum()
+	check(sum == "100 clean, x2 for The 1974", sum)
+
+
+func test_closing_early_never_beats_finishing() -> void:
+	for level in 3:
+		var dishes := Level.ALL[level].dish_count
+		for broken in 3:
+			var whole := dishes - broken
+			for loaded in range(1, whole):
+				var left := whole - loaded
+				for time in range(5, 601, 5):
+					var closing := time + broken * Scoring.BROKEN_PENALTY
+					var early := points(loaded, dishes, closing + left * Scoring.LEFT_OUT_PENALTY, level)
+					for per_dish: int in [3, 15, 30, 60, 120]:
+						var full := points(whole, dishes, closing + left * per_dish, level)
+						check(full > early, "level %d, %d broken, %d loaded at %d, %d each" % [level, broken, loaded, time, per_dish])
+
+
 func test_roommate_notes() -> void:
 	check(Deed.note({}, true).begins_with("Whoa"))
 	check(Deed.note({}, false).begins_with("These"))

@@ -59,6 +59,15 @@ public enum Level: String, CaseIterable, Identifiable, Sendable {
     /// Seconds between unprovoked door slams.
     public var slamInterval: Float? { self == .seventies ? 20 : nil }
 
+    /// What a round's points are worth here.
+    public var multiplier: Float {
+        switch self {
+        case .new: 1
+        case .rental: 1.5
+        case .seventies: 2
+        }
+    }
+
     /// Random dishes that take at most half the rack floor, so a solution always exists.
     public func randomDishes(using rng: inout some RandomNumberGenerator) -> [DishKind] {
         let smallest = DishKind.glass.footprint

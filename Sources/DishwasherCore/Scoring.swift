@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 public enum Verdict: String, Sendable {
@@ -14,6 +15,41 @@ public enum Penalty {
     public static let leftOut: Float = 30
     public static let unclean: Float = 15
     public static let dropped: Float = 5
+}
+
+/// A round's points, and how they add up.
+public struct Score: Equatable, Sendable {
+    public static let perDish: Float = 100
+    public static let spotlessBonus: Float = 200
+    /// Final times past this many seconds earn no speed bonus.
+    public static let speedLimit: Float = 300
+
+    let clean: Float
+    let spotless: Float
+    let speed: Float
+    let level: Level
+
+    /// `dishes` is how many the round started with, and `time` includes penalties.
+    public init(clean: Int, of dishes: Int, time: Float, level: Level) {
+        self.clean = Float(clean) * Self.perDish
+        spotless = clean == dishes ? Self.spotlessBonus : 0
+        speed = max(0, Self.speedLimit - time) * Float(clean) / Float(dishes)
+        self.level = level
+    }
+
+    public var isSpotless: Bool { spotless > 0 }
+    public var points: Int { Int(((clean + spotless + speed) * level.multiplier).rounded()) }
+
+    public var sum: String {
+        var parts = ["\(Int(clean)) clean"]
+        if isSpotless {
+            parts.append("\(Int(spotless)) spotless")
+        }
+        if speed > 0 {
+            parts.append(String(format: "%.1f speed", speed))
+        }
+        return parts.joined(separator: " + ") + String(format: ", x%g for ", level.multiplier) + level.rawValue
+    }
 }
 
 /// Judges every dish after a wash. Poses are in world space, y up.

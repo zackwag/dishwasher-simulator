@@ -178,6 +178,7 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.phase, .done)
         XCTAssertEqual(game.state.results, ["Bowl: Clean", "Mug: Still dirty: left out", "Glass: Still dirty: left out"])
         XCTAssertEqual(game.state.penalty, 2 * Penalty.leftOut)
+        XCTAssertEqual(game.state.score, Score(clean: 1, of: 3, time: game.state.total, level: .new))
         XCTAssertTrue(game.dishes[1...].allSatisfy { $0.entity.position.y > Kitchen.sinkFloor.y }, "off the door")
         XCTAssertEqual(game.state.note, Deed.leftSomeOut.complaint)
         XCTAssertFalse(sounds.contains("applause"))
@@ -440,6 +441,7 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(game.state.isRadioDead, "the radio fell too")
         XCTAssertFalse(sounds.contains("applause"))
         XCTAssertFalse(game.state.beats(.infinity), "a lost round is never a best time")
+        XCTAssertEqual(game.state.points, 0)
         XCTAssertTrue(game.collapse.hasSettled, "everything fell")
     }
 
@@ -527,7 +529,22 @@ final class PlayTests: XCTestCase {
     func testDishSoapFoams() throws {
         try wash(.soap)
         XCTAssertNotNil(game.foam)
+        XCTAssertEqual(game.state.score?.isSpotless, true, "clutter doesn't count")
         XCTAssertEqual(game.state.note, Deed.foamed.complaint)
+    }
+
+    func testBrokenDishesCountAgainstTheScore() throws {
+        try start(.rental, [.bowl, .glass])
+        setInRack(game.dishes[0], x: -1.5)
+        teleport(game.dishes[1].entity, to: [0, 7, 4.5])
+        try run(2)
+        XCTAssertEqual(game.dishes.count, 1)
+        try shove()
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
+        XCTAssertNil(game.state.score)
+        try run(7)
+        XCTAssertEqual(game.state.score, Score(clean: 1, of: 2, time: game.state.total, level: .rental))
+        XCTAssertGreaterThan(game.state.points, 150)
     }
 
     func testDisposalEatsAGlassButNotAPot() throws {
