@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- The app icon at 16 and 32 px. icon.svg is every other size. Edges sit on a 64-unit grid, one pixel at 16 px. -->
+<defs><clipPath id="t"><rect x="64" y="64" width="896" height="896" rx="192"/></clipPath></defs>
+<rect x="64" y="64" width="896" height="896" rx="192" fill="#ffc93c"/>
+<g clip-path="url(#t)">
+<circle cx="512" cy="448" r="320" fill="#16324f"/><circle cx="512" cy="448" r="256" fill="#fff"/>
+<circle cx="512" cy="448" r="160" fill="#bfe3f2"/><path d="M480 160V320L544 384V512L480 576V736" fill="none" stroke="#16324f" stroke-width="64"/>
+<path d="M128 512H192V768H128zM832 512H896V768H832zM0 704H1024V832H0z" fill="#16324f"/>
+<path d="M0 768H1024" stroke="#3f9ac9" stroke-width="64"/>
+</g></svg>
