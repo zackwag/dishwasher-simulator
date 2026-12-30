@@ -91,10 +91,54 @@ func test_dishes_settle_in_the_sink() -> void:
 		check(game.dishes.size() == 8 and game.penalty == 0, "level %d: %d dishes, %d penalty, %s" % [level, game.dishes.size(), game.penalty, game.message])
 
 
-func test_cannot_close_with_a_dish_in_the_sink() -> void:
+func test_cannot_close_with_nothing_loaded() -> void:
 	await start(0, ["bowl"])
+	for i in 2:
+		await shove()
+		check(game.phase == Game.Phase.PLAYING and "Nothing to wash" in game.message, game.message)
+
+
+## Puts a dish face down in the open front of the rack.
+func set_in_rack(dish: Prop, x: float) -> void:
+	dish.teleport(Kitchen.RACK_HOME + Vector3(x, 0.7, 1.3), Quaternion(Vector3.BACK, PI))
+
+
+func test_closing_with_dishes_left_out() -> void:
+	await start(0, ["bowl", "mug", "glass"])
+	set_in_rack(game.dishes[0], -2)
+	await run(1)
 	await shove()
-	check(game.phase == Game.Phase.PLAYING)
+	check(game.phase == Game.Phase.PLAYING and "2 dishes still to load" in game.message, game.message)
+	await run(Game.WARNING_TIME)
+	check(game.message == "", game.message)
+	await shove()
+	check(game.phase == Game.Phase.PLAYING and "2 dishes still to load" in game.message, "the warning expires")
+	await shove()
+	check(game.phase == Game.Phase.CLOSING, game.message)
+
+	# One on the open door and one where it's about to come back down.
+	game.dishes[1].teleport(Kitchen.RACK_HOME + Vector3(0, -0.2, 2))
+	await run(3)
+	game.dishes[2].teleport(Kitchen.RACK_HOME + Vector3(1, 0.5, 2))
+	await run(5)
+	check(game.phase == Game.Phase.DONE)
+	check(", ".join(game.results) == "Bowl: Clean, Mug: Still dirty: left out, Glass: Still dirty: left out", game.results)
+	check(game.penalty == 2 * Scoring.LEFT_OUT_PENALTY, game.penalty)
+	check(game.dishes.slice(1).all(func(prop: Prop) -> bool: return prop.position.y > Kitchen.SINK_FLOOR.y), "off the door")
+	check(game.note == Deed.COMPLAINTS[Deed.LEFT_SOME_OUT] and "applause" not in sounds, game.note)
+
+
+func test_warns_again_when_the_number_left_out_changes() -> void:
+	await start(0, ["bowl", "mug", "glass"])
+	set_in_rack(game.dishes[0], -2)
+	await run(1)
+	await shove()
+	set_in_rack(game.dishes[1], 0)
+	await run(0.5)
+	await shove()
+	check(game.phase == Game.Phase.PLAYING and "1 dish still to load" in game.message, game.message)
+	await shove()
+	check(game.phase == Game.Phase.CLOSING, game.message)
 
 
 func test_grabbing_the_rack_without_pushing_does_nothing() -> void:
@@ -102,7 +146,7 @@ func test_grabbing_the_rack_without_pushing_does_nothing() -> void:
 	await click(game.kitchen.rack.transform * Vector3(1, 0.65, 2.7))
 	check(game.message == "" and is_equal_approx(game.kitchen.rack.position.z, Kitchen.RACK_HOME.z), game.message)
 	await shove()
-	check("still to load" in game.message, game.message)
+	check("Nothing to wash" in game.message, game.message)
 
 
 func test_every_dish_loads_clean_without_touching_height() -> void:
@@ -332,6 +376,16 @@ func test_the_1974_fights_back() -> void:
 		await run(1)
 	await shove()
 	check(game.phase == Game.Phase.CLOSING, game.message)
+
+	await start(2, ["pot", "bowl"])
+	game.dishes[0].teleport(Kitchen.RACK_HOME + Vector3(-1.2, 1, 1.2))
+	await run(1)
+	for expected: String in ["still to load", "stuck", "stuck"]:
+		await shove()
+		check(game.phase == Game.Phase.PLAYING and expected in game.message, game.message)
+		await run(1)
+	await shove()
+	check(game.phase == Game.Phase.CLOSING, "warned once, then three shoves: %s" % game.message)
 
 	await start(2, ["pot"])
 	await run(17.2)

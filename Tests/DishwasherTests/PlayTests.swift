@@ -68,7 +68,7 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.message, "")
         XCTAssertEqual(game.kitchen.rack.position.z, Kitchen.rackHome.z, accuracy: 0.001)
         try shove()
-        XCTAssert(game.state.message.contains("still to load"), game.state.message)
+        XCTAssert(game.state.message.contains("Nothing to wash"), game.state.message)
     }
 
     func testDishesSettleInTheSink() throws {
@@ -139,10 +139,62 @@ final class PlayTests: XCTestCase {
         }
     }
 
-    func testCannotCloseWithADishInTheSink() throws {
+    func testCannotCloseWithNothingLoaded() throws {
         try start(.new, [.bowl])
+        for _ in 0..<2 {
+            try shove()
+            XCTAssertEqual(game.state.phase, .playing)
+            XCTAssertTrue(game.state.message.contains("Nothing to wash"), game.state.message)
+        }
+    }
+
+    /// Puts a dish face down in the open front of the rack.
+    private func setInRack(_ dish: (kind: DishKind, entity: ModelEntity), x: Float) {
+        teleport(dish.entity, to: Kitchen.rackHome + [x, 0.7, 1.3], simd_quatf(angle: .pi, axis: [0, 0, 1]))
+    }
+
+    func testClosingWithDishesLeftOut() throws {
+        try start(.new, [.bowl, .mug, .glass])
+        var sounds: [String] = []
+        game.onSound = { sounds.append($0) }
+        setInRack(game.dishes[0], x: -2)
+        try run(1)
         try shove()
         XCTAssertEqual(game.state.phase, .playing)
+        XCTAssertTrue(game.state.message.contains("2 dishes still to load"), game.state.message)
+        try run(6)
+        XCTAssertEqual(game.state.message, "")
+        try shove()
+        XCTAssertEqual(game.state.phase, .playing, "the warning expires")
+        XCTAssertTrue(game.state.message.contains("2 dishes still to load"), game.state.message)
+        try shove()
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
+
+        // One on the open door and one where it's about to come back down.
+        teleport(game.dishes[1].entity, to: Kitchen.rackHome + [0, -0.2, 2])
+        try run(3)
+        teleport(game.dishes[2].entity, to: Kitchen.rackHome + [1, 0.5, 2])
+        try run(5)
+        XCTAssertEqual(game.state.phase, .done)
+        XCTAssertEqual(game.state.results, ["Bowl: Clean", "Mug: Still dirty: left out", "Glass: Still dirty: left out"])
+        XCTAssertEqual(game.state.penalty, 2 * Penalty.leftOut)
+        XCTAssertTrue(game.dishes[1...].allSatisfy { $0.entity.position.y > Kitchen.sinkFloor.y }, "off the door")
+        XCTAssertEqual(game.state.note, Deed.leftSomeOut.complaint)
+        XCTAssertFalse(sounds.contains("applause"))
+    }
+
+    func testWarnsAgainWhenTheNumberLeftOutChanges() throws {
+        try start(.new, [.bowl, .mug, .glass])
+        setInRack(game.dishes[0], x: -2)
+        try run(1)
+        try shove()
+        setInRack(game.dishes[1], x: 0)
+        try run(0.5)
+        try shove()
+        XCTAssertEqual(game.state.phase, .playing)
+        XCTAssertTrue(game.state.message.contains("1 dish still to load"), game.state.message)
+        try shove()
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
     }
 
     func testEveryDishLoadsCleanWithoutTouchingHeight() throws {
@@ -415,6 +467,19 @@ final class PlayTests: XCTestCase {
         }
         try shove()
         XCTAssertEqual(game.state.phase, .closing, game.state.message)
+
+        try start(.seventies, [.pot, .bowl])
+        game.untilLeak = .infinity
+        teleport(game.dishes[0].entity, to: Kitchen.rackHome + [-1.2, 1, 1.2])
+        try run(1)
+        for expected in ["still to load", "stuck", "stuck"] {
+            try shove()
+            XCTAssertEqual(game.state.phase, .playing)
+            XCTAssertTrue(game.state.message.contains(expected), game.state.message)
+            try run(1)
+        }
+        try shove()
+        XCTAssertEqual(game.state.phase, .closing, "warned once, then three shoves: \(game.state.message)")
 
         try start(.seventies, [.pot])
         game.untilLeak = .infinity

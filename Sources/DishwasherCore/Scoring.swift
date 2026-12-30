@@ -5,10 +5,13 @@ public enum Verdict: String, Sendable {
     case grossWater = "Full of gross water"
     case blocked = "Still dirty: stacked against another dish"
     case flat = "Still dirty: lying flat"
+    case leftOut = "Still dirty: left out"
 }
 
 public enum Penalty {
     public static let broken: Float = 30
+    /// As much as breaking one, so giving up early never pays.
+    public static let leftOut: Float = 30
     public static let unclean: Float = 15
     public static let dropped: Float = 5
 }

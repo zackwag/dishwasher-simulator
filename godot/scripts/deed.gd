@@ -1,7 +1,7 @@
 class_name Deed
 ## Things your roommate will bring up, worst first.
 
-enum { ZAPPED, FOAMED, WASHED_TOASTER, WASHED_PLANT, WASHED_JUNK, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, BLAMED_CAT }
+enum { ZAPPED, FOAMED, WASHED_TOASTER, WASHED_PLANT, WASHED_JUNK, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, LEFT_SOME_OUT, BLAMED_CAT }
 
 const COMPLAINTS: Array[String] = [
 	"We need to talk about the toaster.",
@@ -13,6 +13,7 @@ const COMPLAINTS: Array[String] = [
 	"The downstairs neighbors say hi. And 'please stop.'",
 	"The plant's name was Gerald.",
 	"I guess we eat off napkins now.",
+	"'I'll do the rest later' isn't a cycle.",
 	"Don't blame the cat. (We don't have a cat.)",
 ]
 
