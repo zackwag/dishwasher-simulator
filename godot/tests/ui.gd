@@ -232,6 +232,7 @@ func test_results_and_a_new_best() -> void:
 	var total := main._game.total()
 	check("New best" in words() and Main._clock(total) in words(), words())
 	check(main._game.note != "" and main._game.note in words(), "the roommate should leave the note")
+	check("%d points" % main._game.points() in words(), words())
 	for line in main._game.results:
 		check(line in words(), line)
 	check(is_equal_approx(Settings._load().get_value("game", key), total), "should be saved")
@@ -242,15 +243,31 @@ func test_results_and_a_new_best() -> void:
 func test_a_slower_round_is_no_record() -> void:
 	var level := Level.ALL[0]
 	var key := "best " + level.name
-	await launch({key: 1.5})
+	await launch({key: 1.5, "points " + level.name: 99999})
 	await start(level)
 	await finish_round()
 	check("Final time" in words() and not "New best" in words(), words())
 	check(Settings._load().get_value("game", key) == 1.5)
+	check(Settings._load().get_value("game", "points " + level.name) == 99999)
 	var old := main._game.get_instance_id()
 	await click(button("Again"))
 	check(main._game and main._game.get_instance_id() != old and main._game.level == level)
 	check(main._game.time < 0.5 and not "Final time" in words(), "a fresh round")
+
+
+func test_achievements_pop_up_and_are_listed() -> void:
+	await launch()
+	await start(Level.ALL[0])
+	# The toaster is always first.
+	main._game.clutter[0].teleport(Kitchen.SINK_FLOOR + Vector3(0, 1, 0))
+	await run(0.5)
+	check("Achievement: Bath Bomb" in words(), words())
+	await press(KEY_ESCAPE)
+	await click(button("Achievements 1/12"))
+	check(Achievement.HOW[Achievement.BATH_BOMB] in words(), words())
+	check("Full Set" in words() and not Achievement.HOW[Achievement.FULL_SET] in words())
+	await click(button("Back"))
+	check("Plates go on edge" in words())
 
 
 func test_every_picture_loads() -> void:

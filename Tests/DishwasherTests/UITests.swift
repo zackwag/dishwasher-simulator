@@ -13,7 +13,7 @@ final class UITests: XCTestCase {
         let texts: [String]
     }
 
-    private static let settings = ["music", "song", "night"] + Level.allCases.map { "best.\($0.rawValue)" }
+    private static let settings = ["music", "song", "night", "achievements"] + Level.allCases.flatMap { ["best.\($0.rawValue)", "points.\($0.rawValue)"] }
     private let defaults = UserDefaults.standard
     private var saved: [String: Any] = [:]
     private var window: NSWindow!
@@ -309,6 +309,7 @@ final class UITests: XCTestCase {
         try wait("the results") { shows("New best: ") }
         XCTAssertFalse(game.state.note.isEmpty)
         XCTAssert(shows(game.state.note), "the roommate should leave the note")
+        XCTAssert(shows("\(game.state.points) points"))
         for line in game.state.results {
             XCTAssert(shows(line), line)
         }
@@ -320,17 +321,35 @@ final class UITests: XCTestCase {
 
     func testASlowerRoundIsNoRecord() throws {
         defaults.set(Float(1.5), forKey: "best.\(Level.new.rawValue)")
+        defaults.set(99999, forKey: "points.\(Level.new.rawValue)")
         try launch()
         let game = try start(.new)
         try finish(game)
         try wait("the results") { shows("Final time: ") }
         XCTAssertFalse(shows("New best"))
         XCTAssertEqual(defaults.float(forKey: "best.\(Level.new.rawValue)"), 1.5)
+        XCTAssertEqual(defaults.integer(forKey: "points.\(Level.new.rawValue)"), 99999)
         try press("Again")
         let next = try nextRound(after: game)
         XCTAssertEqual(next.level, .new)
         XCTAssertLessThan(next.state.time, 0.5)
         XCTAssertFalse(shows("Final time"))
+    }
+
+    func testAchievementsPopUpAndAreListed() throws {
+        try launch()
+        let game = try start(.new)
+        try takeOver(game)
+        try XCTUnwrap(game.clutter.first { $0.kind == .toaster }).entity.position = Kitchen.sinkFloor + [0, 1, 0]
+        try run(0.5)
+        try wait("the pop-up") { shows("Achievement: Bath Bomb") }
+        try tap("\u{1b}")
+        try wait("the count") { shows("Achievements 1/12") }
+        try press("Achievements")
+        try wait("the list") { shows(Achievement.bathBomb.how) }
+        XCTAssert(shows(Achievement.fullSet.rawValue) && !shows(Achievement.fullSet.how))
+        try press("Back")
+        try wait("the menu") { shows("Plates go on edge") }
     }
 
     func testBlownBreakerDarkensTheScreen() throws {
