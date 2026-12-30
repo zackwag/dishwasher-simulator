@@ -206,7 +206,7 @@ func test_hand_controls() -> void:
 	check(main._game.is_gripping and miss < 0.05, "the hand should aim at the cursor, not %.2f away" % miss)
 	await mouse(camera.unproject_position(spot), false)
 	check(not main._game.is_gripping)
-	for turn: Array in [[KEY_A, Vector2(0, 1)], [KEY_D, Vector2(0, -1)], [KEY_Q, Vector2(-1, 0)], [KEY_E, Vector2(1, 0)]]:
+	for turn: Array in [[KEY_A, Vector2(0, 1)], [KEY_D, Vector2(0, -1)], [KEY_S, Vector2(-1, 0)], [KEY_W, Vector2(1, 0)]]:
 		await hold(turn[0], true)
 		check(main._game.twist == turn[1], turn)
 		await hold(turn[0], false)

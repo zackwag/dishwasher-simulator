@@ -24,7 +24,7 @@ var _level_label := _label("", 18)
 var _clock_label := _label("", 34, true)
 var _penalty_label := _label("", 18, true)
 var _message_label := _label("", 28, true)
-var _help_label := _label("Hold click to grab   A/D roll   Q/E tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu", 16)
+var _help_label := _label("Hold click to grab   A/D roll   W/S tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu", 16)
 var _results := HBoxContainer.new()
 var _popup := PanelContainer.new()
 var _popup_label := _label("", 18, true)
@@ -138,7 +138,7 @@ func _process(dt: float) -> void:
 	var mouse := get_viewport().get_mouse_position()
 	_game.ray_origin = camera.project_ray_origin(mouse)
 	_game.ray_direction = camera.project_ray_normal(mouse)
-	_game.twist = Vector2(_axis(KEY_E, KEY_Q), _axis(KEY_A, KEY_D))
+	_game.twist = Vector2(_axis(KEY_W, KEY_S), _axis(KEY_A, KEY_D))
 	_game.is_radio_on = _jukebox.is_playing
 	_jukebox.is_radio_dead = _game.is_radio_dead
 	_jukebox.set_water(0.5 if _game.is_bursting else 0.25 if _game.is_faucet_on else 0.0)
@@ -363,7 +363,7 @@ func _build_menu(layer: CanvasLayer) -> void:
 	column.add_child(music)
 
 	column.add_child(_centered(_label("""Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
-A / D: roll wrist   Q / E: tilt wrist   To close: grab the front edge of the rack and push it in
+A / D: roll wrist   W / S: tilt wrist   To close: grab the front edge of the rack and push it in
 M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu""", 15)))
 	column.add_child(_centered(_label("Plates go on edge. Everything else goes face down.", 16, true)))
 

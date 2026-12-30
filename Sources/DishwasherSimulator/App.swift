@@ -212,7 +212,7 @@ struct RootView: View {
             }
             Text("""
             Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
-            A / D: roll wrist   Q / E: tilt wrist   To close: grab the front edge of the rack and push it in
+            A / D: roll wrist   W / S: tilt wrist   To close: grab the front edge of the rack and push it in
             M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu
             """)
             .multilineTextAlignment(.center)
@@ -256,7 +256,7 @@ struct RootView: View {
                 }
                 Spacer()
             } else {
-                Text("Hold click to grab   A/D roll   Q/E tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu")
+                Text("Hold click to grab   A/D roll   W/S tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu")
             }
         }
         .foregroundStyle(isNight ? .white : .black)

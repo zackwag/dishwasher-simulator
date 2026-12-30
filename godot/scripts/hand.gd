@@ -1,6 +1,6 @@
 class_name Hand
 extends Node3D
-## A floaty hand that chases its target and never quite gets there.
+## A shaky hand that chases its target and never quite gets there.
 ## Only a held dish hits things. A solid hand sweeping the sink would smash everything in it.
 
 const START := Vector3(0, 7, -2)
@@ -41,11 +41,12 @@ func grip_point() -> Vector3:
 	return palm.position + palm.quaternion * GRIP_OFFSET
 
 
-func drive(target: Vector3, turn: Quaternion, is_gripping: bool, dt: float) -> void:
+func drive(target: Vector3, turn: Quaternion, is_gripping: bool, is_carrying: bool, dt: float) -> void:
 	_clock += dt
 	var tremble := Vector3(sin(_clock * 2.3), sin(_clock * 3.1), cos(_clock * 1.7)) * 0.12
-	var wanted := ((target + tremble - palm.position) * 6).limit_length(15)
-	_velocity += (wanted - _velocity) * (1 - exp(-9 * dt))
+	# Any faster and a dish falls so far behind that it slips out.
+	var wanted := ((target + tremble - palm.position) * 12).limit_length(15 if is_carrying else 40)
+	_velocity += (wanted - _velocity) * (1 - exp(-30 * dt))
 	palm.position += _velocity * dt
 	palm.quaternion = palm.quaternion.slerp(turn, minf(8 * dt, 1)).normalized()
 

@@ -1,7 +1,7 @@
 import AppKit
 import RealityKit
 
-/// A floaty hand that chases its target and never quite gets there.
+/// A shaky hand that chases its target and never quite gets there.
 @MainActor
 final class Hand {
     nonisolated static let start: simd_float3 = [0, 7, -2]
@@ -49,16 +49,18 @@ final class Hand {
         }
     }
 
-    func drive(to target: simd_float3, orientation: simd_quatf, gripping: Bool, dt: Float) {
+    func drive(to target: simd_float3, orientation: simd_quatf, gripping: Bool, isCarrying: Bool, dt: Float) {
         clock += dt
         let tremble = simd_float3(sin(clock * 2.3), sin(clock * 3.1), cos(clock * 1.7)) * 0.12
-        var wanted = (target + tremble - palm.position) * 6
-        if length(wanted) > 15 {
-            wanted = normalize(wanted) * 15
+        var wanted = (target + tremble - palm.position) * 12
+        // Any faster and a dish falls so far behind that it slips out.
+        let limit: Float = isCarrying ? 15 : 40
+        if length(wanted) > limit {
+            wanted = normalize(wanted) * limit
         }
         let velocity = palm.physicsMotion?.linearVelocity ?? .zero
         palm.physicsMotion = PhysicsMotionComponent(
-            linearVelocity: velocity + (wanted - velocity) * (1 - exp(-9 * dt)),
+            linearVelocity: velocity + (wanted - velocity) * (1 - exp(-30 * dt)),
             angularVelocity: rotationVector(from: palm.orientation, to: orientation) * 8
         )
 

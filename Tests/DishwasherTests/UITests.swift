@@ -287,7 +287,7 @@ final class UITests: XCTestCase {
         XCTAssertLessThan(miss, 0.05, "the hand should aim at the cursor")
         try mouse(.leftMouseUp, at: spot, in: game)
         XCTAssertFalse(game.input.gripping)
-        for turn in ["a", "d", "q", "e"] {
+        for turn in ["a", "d", "w", "s"] {
             try key(turn, isDown: true)
             XCTAssertEqual(game.input.keys, [Character(turn)])
             try key(turn, isDown: false)
