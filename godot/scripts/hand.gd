@@ -13,6 +13,11 @@ const SPEEDS: Array[Dictionary] = [
 	{name = "Butterfingers", chase = 10, response = 20, limit = 30, carrying = 30},
 ]
 const DEFAULT_SPEED := 2
+## The emoji skin tones, in the order of their slider.
+const TONES := {
+	"Yellow": Color("ffcc4d"), "Light": Color("f7dece"), "Medium-light": Color("f3d2a2"),
+	"Medium": Color("d5ab88"), "Medium-dark": Color("af7e57"), "Dark": Color("7c533e"),
+}
 const GRIP_OFFSET := Vector3(0, -0.35, -0.3)
 
 var speed := DEFAULT_SPEED
@@ -22,21 +27,25 @@ var _arm: MeshInstance3D
 var _knuckles: Array[Node3D] = []
 var _velocity := Vector3.ZERO
 var _curl := 0.0
+var _skin := Shapes.plain(Color.WHITE, 0.45)
+## -1 for a right hand, whose thumb is on the left, and 1 for a left one.
+var _side := -1.0
 var _clock := 0.0
 
 
 func _init() -> void:
-	var skin := Shapes.plain(Color(0.8, 0.55, 0.42), 0.45)
 	palm.position = START
 	add_child(palm)
-	Shapes.add_box(palm, Vector3(0.95, 0.32, 0.9), Vector3.ZERO, skin, 0.14)
+	Shapes.add_box(palm, Vector3(0.95, 0.32, 0.9), Vector3.ZERO, _skin, 0.14)
 	for i in 5:
 		var is_thumb := i == 4
 		var knuckle := Node3D.new()
-		knuckle.position = Vector3(-0.5, 0, 0.15) if is_thumb else Vector3(-0.36 + i * 0.24, 0, -0.42)
-		Shapes.add_box(knuckle, Vector3(0.24, 0.24, 0.65 if is_thumb else 0.85), Vector3(0, 0, -0.3 if is_thumb else -0.38), skin, 0.12)
+		knuckle.position = Vector3(-0.36 + i * 0.24, 0, -0.42)
+		Shapes.add_box(knuckle, Vector3(0.24, 0.24, 0.65 if is_thumb else 0.85), Vector3(0, 0, -0.3 if is_thumb else -0.38), _skin, 0.12)
 		palm.add_child(knuckle)
 		_knuckles.append(knuckle)
+
+	apply_look()
 
 	_arm = Shapes.add_box(self, Vector3(0.6, 34, 0.6), Vector3.ZERO, Shapes.surface("knit", Color(0.72, 0.2, 0.2), 0, 1, false), 0.3)
 	var yellow := Shapes.plain(Color(1, 0.8, 0))
@@ -44,6 +53,17 @@ func _init() -> void:
 	marker = Shapes.add(self, Shapes.torus(0.35, 0.04), yellow)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.layers = Shapes.UNREFLECTED
+
+
+static func saved_tone() -> int:
+	return clampi(Settings.read("skin tone", 0), 0, TONES.size() - 1)
+
+
+## Picks up the player's choice of hand and skin tone.
+func apply_look() -> void:
+	_side = 1.0 if Settings.read("left hand", false) else -1.0
+	_skin.albedo_color = TONES.values()[saved_tone()]
+	_knuckles[4].position = Vector3(0.5 * _side, 0, 0.15)
 
 
 ## The player's choice, as an index into SPEEDS.
@@ -69,10 +89,10 @@ func drive(target: Vector3, turn: Quaternion, is_gripping: bool, is_carrying: bo
 
 	_curl += ((1.35 if is_gripping else 0.15) - _curl) * (1 - exp(-18 * dt))
 	for i in _knuckles.size():
-		_knuckles[i].quaternion = Quaternion(Vector3.UP, 0.8 if i == 4 else 0.0) * Quaternion(Vector3.RIGHT, -_curl)
+		_knuckles[i].quaternion = Quaternion(Vector3.UP, -0.8 * _side if i == 4 else 0.0) * Quaternion(Vector3.RIGHT, -_curl)
 
 	var wrist := palm.position + Vector3(0, 0, 0.3)
-	var along := (Vector3(6, 13, 17) - wrist).normalized()
+	var along := (Vector3(-6 * _side, 13, 17) - wrist).normalized()
 	_arm.position = wrist + along * 17
 	_arm.quaternion = Quaternion(Vector3.UP, along)
 

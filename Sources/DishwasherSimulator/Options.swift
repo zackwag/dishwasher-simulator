@@ -41,6 +41,72 @@ enum HandSpeed: String, CaseIterable, Identifiable {
     }
 }
 
+/// The emoji skin tones, in the order of their slider.
+enum SkinTone: Int, CaseIterable {
+    case yellow, light, mediumLight, medium, mediumDark, dark
+
+    var name: String {
+        switch self {
+        case .yellow: "Yellow"
+        case .light: "Light"
+        case .mediumLight: "Medium-light"
+        case .medium: "Medium"
+        case .mediumDark: "Medium-dark"
+        case .dark: "Dark"
+        }
+    }
+
+    var color: NSColor {
+        let rgb = switch self {
+        case .yellow: 0xFFCC4D
+        case .light: 0xF7DECE
+        case .mediumLight: 0xF3D2A2
+        case .medium: 0xD5AB88
+        case .mediumDark: 0xAF7E57
+        case .dark: 0x7C533E
+        }
+        func part(_ shift: Int) -> CGFloat { CGFloat(rgb >> shift & 0xFF) / 255 }
+        return NSColor(red: part(16), green: part(8), blue: part(0), alpha: 1)
+    }
+}
+
+struct HandLook: Equatable {
+    static let sideKey = "left hand"
+    static let toneKey = "skin tone"
+
+    var isLeft = false
+    var tone = SkinTone.yellow
+
+    static var saved: HandLook {
+        let defaults = UserDefaults.standard
+        return HandLook(isLeft: defaults.bool(forKey: sideKey), tone: SkinTone(rawValue: defaults.integer(forKey: toneKey)) ?? .yellow)
+    }
+}
+
+/// The back of the player's hand.
+struct HandPicture: View {
+    let look: HandLook
+
+    var body: some View {
+        ZStack {
+            part(width: 10, height: 26).rotationEffect(.degrees(-45)).offset(x: -19, y: 8)
+            ForEach(0..<4) { finger in
+                part(width: 9, height: 32).offset(x: CGFloat(finger) * 9 - 13.5, y: -13)
+            }
+            part(width: 36, height: 32).offset(y: 12)
+        }
+        .frame(width: 64, height: 64)
+        .scaleEffect(x: look.isLeft ? -1 : 1)
+        .accessibilityHidden(true)
+    }
+
+    private func part(width: CGFloat, height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: look.tone.color))
+            .stroke(Color(red: 0.09, green: 0.2, blue: 0.31), lineWidth: 1.5)
+            .frame(width: width, height: height)
+    }
+}
+
 /// Sound volumes, from 0 to 1.
 enum Volume {
     static let effects = "effects volume"
@@ -64,6 +130,10 @@ struct OptionsCard: View {
     @AppStorage(Volume.effects) private var effects = Volume.standard
     @AppStorage(Volume.music) private var music = Volume.standard
     @AppStorage(HandSpeed.key) private var speed = HandSpeed.verySnappy
+    @AppStorage(HandLook.sideKey) private var isLeft = false
+    @AppStorage(HandLook.toneKey) private var tone = 0
+
+    private var look: HandLook { HandLook(isLeft: isLeft, tone: SkinTone(rawValue: tone) ?? .yellow) }
 
     var body: some View {
         VStack(spacing: 20) {
@@ -88,6 +158,24 @@ struct OptionsCard: View {
                         ForEach(HandSpeed.allCases) { Text($0.rawValue).tag($0) }
                     }
                     .labelsHidden()
+                }
+                GridRow {
+                    Text("Hand")
+                    Picker("Hand", selection: $isLeft) {
+                        Text("Left").tag(true)
+                        Text("Right").tag(false)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+                GridRow {
+                    Text("Skin tone")
+                    HStack {
+                        Slider(value: Binding { Double(tone) } set: { tone = Int($0) }, in: 0...Double(SkinTone.allCases.count - 1), step: 1)
+                            .accessibilityLabel("Skin tone")
+                            .accessibilityValue(look.tone.name)
+                        HandPicture(look: look)
+                    }
                 }
             }
             HStack {

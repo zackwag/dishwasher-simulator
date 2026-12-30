@@ -67,6 +67,7 @@ Press Esc during a round, or the Options button on the start screen.
 
 - **Effects and Music:** how loud each one is.
 - **Hand speed:** Sluggish, Snappy, Very snappy or Butterfingers, which drops any dish you swing too fast. The results say which one you played with, so a change waits for the next round.
+- **Hand and Skin tone:** right or left, in any emoji skin tone.
 
 ## Rules
 

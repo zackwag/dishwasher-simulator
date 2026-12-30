@@ -138,6 +138,8 @@ struct RootView: View {
     @State private var isListing = false
     @State private var isShowingOptions = false
     @State private var isAskingToRestart = false
+    @AppStorage(HandLook.sideKey) private var isLeftHanded = false
+    @AppStorage(HandLook.toneKey) private var skinTone = 0
     /// The speed when the options opened, to tell whether it changed.
     @State private var oldSpeed = HandSpeed.verySnappy
     @AppStorage("music") private var isMusicOn = true
@@ -153,6 +155,8 @@ struct RootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .showOptions)) { _ in showOptions() }
             .onChange(of: isShowingOptions) { game?.isPaused = $1 }
+            .onChange(of: isLeftHanded) { game?.handLook = HandLook.saved }
+            .onChange(of: skinTone) { game?.handLook = HandLook.saved }
             .onChange(of: waterVolume) { Sounds.setWater(volume: $1) }
             .onChange(of: game != nil && state.isRadioDead) { Music.isRadioDead = $1 }
             .onChange(of: isMusicOn) { game?.isRadioOn = $1 }
@@ -363,6 +367,7 @@ struct RootView: View {
 
     private func start(_ level: Level) {
         let next = Game(level: level, speed: HandSpeed.saved)
+        next.handLook = HandLook.saved
         hideOptions()
         state = Snapshot()
         isRecord = false

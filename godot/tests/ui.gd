@@ -306,6 +306,26 @@ func test_a_new_hand_speed_waits_for_the_next_round() -> void:
 	check(not main._options.visible)
 
 
+func test_the_hand_changes_right_away() -> void:
+	await launch({"skin tone": 99})
+	await start(Level.ALL[0])
+	var game := main._game
+	var hand := game._hand
+	check(hand._knuckles[4].position.x < 0, "a right hand's thumb is on the left")
+	check(hand._arm.position.x > hand.palm.position.x, "and its arm comes from the right")
+	await press(KEY_ESCAPE)
+	var slider := main._options._tone.get_global_rect()
+	await mouse(Vector2(slider.position.x + 2, slider.get_center().y), true)
+	await mouse(Vector2(slider.position.x + 2, slider.get_center().y), false)
+	check(hand._skin.albedo_color == Hand.TONES["Yellow"], hand._skin.albedo_color)
+	main._options._side_picker.select(1)
+	main._options._side_picker.item_selected.emit(1)
+	await click(button("Resume"))
+	await run(0.1)
+	check(main._game == game, "only a new speed asks to restart")
+	check(hand._knuckles[4].position.x > 0 and hand._arm.position.x < hand.palm.position.x, "all mirrored")
+
+
 func test_options_on_the_menu() -> void:
 	await launch({"music volume": 0.2, "hand speed": "Snappy"})
 	check(is_equal_approx(main._jukebox._music.volume_linear, 0.14))

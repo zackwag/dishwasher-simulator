@@ -13,7 +13,7 @@ final class UITests: XCTestCase {
         let texts: [String]
     }
 
-    private static let settings = ["music", "song", "night", "achievements", HandSpeed.key, Volume.effects, Volume.music] + Level.allCases.flatMap { ["best.\($0.rawValue)", "points.\($0.rawValue)"] }
+    private static let settings = ["music", "song", "night", "achievements", HandSpeed.key, HandLook.sideKey, HandLook.toneKey, Volume.effects, Volume.music] + Level.allCases.flatMap { ["best.\($0.rawValue)", "points.\($0.rawValue)"] }
     private let defaults = UserDefaults.standard
     private var saved: [String: Any] = [:]
     private var window: NSWindow!
@@ -391,6 +391,21 @@ final class UITests: XCTestCase {
         XCTAssertEqual(next.speed, .butterfingers)
         XCTAssertFalse(next.isPaused)
         XCTAssertFalse(shows("Restart with the new hand speed?"))
+    }
+
+    func testTheHandChangesRightAway() throws {
+        defaults.set(99, forKey: HandLook.toneKey)
+        try launch()
+        let game = try start(.new)
+        XCTAssertEqual(game.handLook, HandLook(isLeft: false, tone: .yellow), "a tone that doesn't exist is yellow")
+        try tap("\u{1b}")
+        try wait("the options") { shows("Skin tone") }
+        defaults.set(true, forKey: HandLook.sideKey)
+        defaults.set(SkinTone.dark.rawValue, forKey: HandLook.toneKey)
+        try wait("the new hand") { game.handLook == HandLook(isLeft: true, tone: .dark) }
+        try press("Resume")
+        try wait("the round") { !game.isPaused }
+        XCTAssert(self.game === game, "only a new speed asks to restart")
     }
 
     func testOptionsOpenFromTheMenu() throws {

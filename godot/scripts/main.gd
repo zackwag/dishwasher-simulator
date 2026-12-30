@@ -48,6 +48,9 @@ func _ready() -> void:
 	_options.closed.connect(_close_options)
 	_options.restarted.connect(func() -> void: _start(_game.level))
 	_options.quit.connect(_show_menu)
+	_options.look_changed.connect(func() -> void:
+		if _game:
+			_game._hand.apply_look())
 	_show_menu()
 
 

@@ -13,6 +13,10 @@ final class Hand {
     let arm = box([0.6, 34, 0.6], .knit, tint: NSColor(red: 0.72, green: 0.2, blue: 0.2, alpha: 1), corner: 0.3)
     let marker = ModelEntity(mesh: torus(radius: 0.35, pipe: 0.04), materials: [UnlitMaterial(color: .systemYellow)])
     private var knuckles: [(entity: Entity, yaw: simd_quatf)] = []
+    private var skin: [ModelEntity] = []
+    var look = HandLook() {
+        didSet { applyLook() }
+    }
     private var curl: Float = 0
     private var clock: Float = 0
 
@@ -25,18 +29,21 @@ final class Hand {
 
     init(in root: Entity, speed: HandSpeed) {
         self.speed = speed
-        let skin = NSColor(red: 0.8, green: 0.55, blue: 0.42, alpha: 1)
         marker.components.set(DynamicLightShadowComponent(castsShadow: false))
         marker.components.set(Unreflected())
-        palm = box([0.95, 0.32, 0.9], at: Self.start, skin, corner: 0.14)
+        palm = box([0.95, 0.32, 0.9], at: Self.start, .white, corner: 0.14)
+        skin = [palm]
         for i in 0..<5 {
             let isThumb = i == 4
             let knuckle = Entity()
-            knuckle.position = isThumb ? [-0.5, 0, 0.15] : [-0.36 + Float(i) * 0.24, 0, -0.42]
-            knuckle.addChild(box([0.24, 0.24, isThumb ? 0.65 : 0.85], at: [0, 0, isThumb ? -0.3 : -0.38], skin, corner: 0.12))
+            knuckle.position = [-0.36 + Float(i) * 0.24, 0, -0.42]
+            let finger = box([0.24, 0.24, isThumb ? 0.65 : 0.85], at: [0, 0, isThumb ? -0.3 : -0.38], .white, corner: 0.12)
+            skin.append(finger)
+            knuckle.addChild(finger)
             palm.addChild(knuckle)
-            knuckles.append((knuckle, simd_quatf(angle: isThumb ? 0.8 : 0, axis: [0, 1, 0])))
+            knuckles.append((knuckle, simd_quatf(angle: 0, axis: [0, 1, 0])))
         }
+        applyLook()
 
         let shape = ShapeResource.generateBox(size: [0.95, 0.35, 1.3])
         // Only a held dish hits things. An empty hand sweeping the sink would smash everything on it.
@@ -49,6 +56,13 @@ final class Hand {
         for entity in [palm, arm, marker] {
             root.addChild(entity)
         }
+    }
+
+    private func applyLook() {
+        let side: Float = look.isLeft ? 1 : -1
+        knuckles[4].entity.position = [0.5 * side, 0, 0.15]
+        knuckles[4].yaw = simd_quatf(angle: -0.8 * side, axis: [0, 1, 0])
+        skin.forEach { $0.model?.materials = [material(look.tone.color, roughness: 0.45)] }
     }
 
     func drive(to target: simd_float3, orientation: simd_quatf, gripping: Bool, isCarrying: Bool, dt: Float) {
@@ -71,7 +85,7 @@ final class Hand {
         }
 
         let wrist = palm.position + [0, 0, 0.3]
-        let along = normalize(simd_float3(6, 13, 17) - wrist)
+        let along = normalize(simd_float3(look.isLeft ? -6 : 6, 13, 17) - wrist)
         arm.position = wrist + along * 17
         arm.orientation = simd_quatf(from: [0, 1, 0], to: along)
     }

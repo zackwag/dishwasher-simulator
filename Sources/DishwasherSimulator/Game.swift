@@ -106,6 +106,10 @@ final class Game {
     private(set) var state = Snapshot()
     private let hand: Hand
     var speed: HandSpeed { hand.speed }
+    var handLook: HandLook {
+        get { hand.look }
+        set { hand.look = newValue }
+    }
     /// RealityKit can't pause a scene, so this stops whatever moves by itself.
     var isPaused = false {
         didSet {
