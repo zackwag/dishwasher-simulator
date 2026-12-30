@@ -1,12 +1,13 @@
 class_name Deed
 ## Things your roommate will bring up, worst first.
 
-enum { ZAPPED, FOAMED, WASHED_TOASTER, WASHED_PLANT, WASHED_JUNK, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, LEFT_SOME_OUT, BLAMED_CAT }
+enum { ZAPPED, FOAMED, WASHED_TOASTER, KILLED_RADIO, WASHED_PLANT, WASHED_JUNK, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, LEFT_SOME_OUT, BLAMED_CAT }
 
 const COMPLAINTS: Array[String] = [
 	"We need to talk about the toaster.",
 	"Dish soap is NOT dishwasher soap.",
 	"You washed the toaster. Why did you wash the toaster?",
+	"You killed the radio. It only wanted to sing.",
 	"Plants get a cup of water. Not the Heavy Duty cycle.",
 	"It's called a DISHwasher.",
 	"The disposal is for scraps. SCRAPS.",

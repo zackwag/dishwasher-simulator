@@ -5,7 +5,10 @@ import RealityKit
 /// Loose things on the counter, to steer around, plow through, or throw.
 @MainActor
 enum Clutter: CaseIterable {
-    case toaster, cereal, canister, towels, soap, fruit, plant
+    case toaster, cereal, canister, towels, soap, fruit, plant, radio
+
+    /// Right of the dishwasher, too close to the edge for anything to hide it.
+    static let radioSpot: simd_float2 = [9.3, -4.2]
 
     var size: simd_float3 {
         switch self {
@@ -16,6 +19,7 @@ enum Clutter: CaseIterable {
         case .soap: [0.6, 1.5, 0.6]
         case .fruit: [0.7, 0.7, 0.7]
         case .plant: [1, 1.8, 1]
+        case .radio: [2.1, 1.3, 0.7]
         }
     }
 
@@ -28,6 +32,7 @@ enum Clutter: CaseIterable {
         case .soap: "dish soap"
         case .fruit: "fruit"
         case .plant: "plant"
+        case .radio: "radio"
         }
     }
 
@@ -41,6 +46,7 @@ enum Clutter: CaseIterable {
         case .soap: "Empty"
         case .fruit: "Washed. Correct, actually."
         case .plant: "Hydrated. Traumatized."
+        case .radio: "Easy listening. Very easy."
         }
     }
 
@@ -50,7 +56,7 @@ enum Clutter: CaseIterable {
         case .canister: NSColor(red: 0.85, green: 0.83, blue: 0.76, alpha: 1)
         case .plant: NSColor(red: 0.66, green: 0.34, blue: 0.2, alpha: 1)
         case .cereal: NSColor(red: 0.85, green: 0.6, blue: 0.25, alpha: 1)
-        case .toaster, .towels, .soap, .fruit: nil
+        case .toaster, .towels, .soap, .fruit, .radio: nil
         }
     }
 
@@ -63,19 +69,23 @@ enum Clutter: CaseIterable {
         case .soap: "Clean floor, anyway."
         case .fruit: "Bruised."
         case .plant: "It had a name."
+        case .radio: "That was our song."
         }
     }
 
     /// Fills the counter on both sides of the sink, leaving out anything there's no room for.
+    /// The radio comes last, because it's where the music comes from and there's exactly one.
     static func scatter(_ count: Int) -> [(kind: Clutter, entity: ModelEntity)] {
         let sinkEdge = Kitchen.sinkSize.x / 2 + 0.2
-        var taken: [(center: simd_float2, radius: Float)] = []
+        let radioRadius = length(simd_float2(radio.size.x, radio.size.z)) / 2
+        var taken: [(center: simd_float2, radius: Float)] = [(radioSpot, radioRadius)]
+        let loose = allCases.filter { $0 != .radio }
         // There's always a toaster, because there's always a sink.
-        var kinds = [toaster] + allCases.filter { $0 != .toaster }.shuffled()
+        var kinds = [toaster] + loose.filter { $0 != .toaster }.shuffled()
         while kinds.count < count {
-            kinds += allCases.shuffled()
+            kinds += loose.shuffled()
         }
-        return kinds.prefix(count).compactMap { kind in
+        var things: [(kind: Clutter, entity: ModelEntity)] = kinds.prefix(count).compactMap { kind in
             let radius = length(simd_float2(kind.size.x, kind.size.z)) / 2
             for _ in 0..<200 {
                 let spot: simd_float2 = [.random(in: -12...11), .random(in: -9.8 + radius ... Kitchen.counterEdge - radius)]
@@ -91,6 +101,11 @@ enum Clutter: CaseIterable {
             }
             return nil
         }
+        let music = radio.makeEntity()
+        music.position = [radioSpot.x, Kitchen.counterTop + radio.size.y / 2 + 0.01, radioSpot.y]
+        music.orientation = simd_quatf(angle: -0.25, axis: [0, 1, 0])
+        things.append((radio, music))
+        return things
     }
 
     private func makeEntity() -> ModelEntity {
@@ -143,6 +158,42 @@ enum Clutter: CaseIterable {
                 entity.addChild(blade)
             }
             shape = DishKind.disc(radius: 0.42, height: size.y)
+        case .radio:
+            let front = size.z / 2
+            let cream = material(NSColor(red: 0.95, green: 0.9, blue: 0.75, alpha: 1), roughness: 0.45)
+            let dark = material(NSColor(red: 0.1, green: 0.09, blue: 0.08, alpha: 1), roughness: 0.6)
+            let chrome = material(NSColor(white: 0.8, alpha: 1), roughness: 0.25, metallic: 1)
+            var paint = material(NSColor(red: 0.7, green: 0.13, blue: 0.1, alpha: 1), roughness: 0.35)
+            paint.clearcoat = 1.0
+            entity.addChild(box(size, paint, corner: 0.14))
+            entity.addChild(box([1.06, 0.9, 0.04], at: [-0.38, 0, front], cream, corner: 0.02))
+            for i in 0..<5 {
+                let y: Float = 0.32 - Float(i) * 0.16
+                entity.addChild(box([0.92, 0.08, 0.04], at: [-0.38, y, front + 0.015], dark))
+            }
+            let dial = ModelEntity(mesh: .generateCylinder(height: 0.08, radius: 0.3), materials: [cream])
+            dial.position = [0.58, 0.12, front + 0.02]
+            dial.orientation = simd_quatf(angle: .pi / 2, axis: [1, 0, 0])
+            entity.addChild(dial)
+            let needle = box([0.05, 0.26, 0.03], at: [0.64, 0.2, front + 0.06], dark)
+            needle.orientation = simd_quatf(angle: -0.6, axis: [0, 0, 1])
+            entity.addChild(needle)
+            let antenna = ModelEntity(mesh: .generateCylinder(height: 1.5, radius: 0.035), materials: [chrome])
+            antenna.position = [0.44, h + 0.62, -0.2]
+            antenna.orientation = simd_quatf(angle: 0.55, axis: [0, 0, 1])
+            entity.addChild(antenna)
+            let tip = ModelEntity(mesh: .generateSphere(radius: 0.07), materials: [chrome])
+            tip.position = [0.05, h + 1.26, -0.2]
+            entity.addChild(tip)
+            let bulb = ModelEntity(mesh: .generateSphere(radius: 0.09), materials: [dark])
+            bulb.position = [0.75, h, 0.12]
+            entity.addChild(bulb)
+            let glow = UnlitMaterial(color: NSColor(red: 0.3, green: 1, blue: 0.35, alpha: 1))
+            let light = ModelEntity(mesh: .generateSphere(radius: 0.1), materials: [glow])
+            light.name = "light"
+            light.position = bulb.position
+            entity.addChild(light)
+            shape = .generateBox(size: size)
         }
         entity.collision = CollisionComponent(shapes: [shape], filter: .init(group: .clutter, mask: [.solid, .dish, .clutter]))
         var body = PhysicsBodyComponent(shapes: [shape], mass: self == .toaster ? 1.5 : 0.5, material: .generate(friction: 0.5, restitution: 0), mode: .dynamic)

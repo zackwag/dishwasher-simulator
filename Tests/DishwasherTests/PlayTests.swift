@@ -277,6 +277,123 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(sounds.filter { $0 == "zap" }.count, 1, "a toaster only dies once")
     }
 
+    /// Starts a round with only a radio on the counter.
+    private func startRadio() throws -> ModelEntity {
+        try start(.new, [.bowl])
+        let radio = try XCTUnwrap(game.clutter.last)
+        XCTAssertEqual(radio.kind, .radio)
+        return radio.entity
+    }
+
+    func testRadioClickTogglesAndHoldCarries() throws {
+        let radio = try startRadio()
+        let light = try XCTUnwrap(radio.findEntity(named: "light"))
+        var clicks = 0
+        game.onRadioClick = { clicks += 1 }
+        let spot = radio.position
+        point(at: spot)
+        try run(0.8)
+        // After the first time, the hand is already there.
+        for _ in 0..<3 {
+            try grip(true)
+            try grip(false)
+        }
+        XCTAssertEqual(clicks, 3)
+        XCTAssertLessThan(distance(radio.position, spot), 0.1)
+        XCTAssertTrue(light.isEnabled)
+        game.isRadioOn = false
+        try run(0.1)
+        XCTAssertFalse(light.isEnabled)
+
+        try grip(true)
+        try run(1)
+        point(at: [1.5, Kitchen.counterTop, -4.5])
+        try run(2)
+        XCTAssertLessThan(radio.position.x, 4, "should come along with the hand")
+        try grip(false)
+        XCTAssertEqual(clicks, 3, "carrying isn't clicking")
+    }
+
+    func testRadioInTheSink() throws {
+        for isOn in [true, false] {
+            let radio = try startRadio()
+            var sounds: [String] = []
+            game.onSound = { sounds.append($0) }
+            game.isRadioOn = isOn
+            teleport(radio, to: Kitchen.sinkFloor + [2, 1, 1])
+            try run(1)
+            XCTAssertTrue(game.state.isRadioDead)
+            XCTAssertEqual(game.state.isDark, isOn)
+            XCTAssertEqual(sounds.contains("zap"), isOn)
+        }
+    }
+
+    func testRadioDiesOnTheFloor() throws {
+        let radio = try startRadio()
+        teleport(radio, to: [-3, 5, 3])
+        try run(2)
+        XCTAssertTrue(game.state.isRadioDead)
+        XCTAssertEqual(game.state.message, Clutter.radio.epitaph)
+        try run(5)
+        XCTAssertNil(radio.parent, "swept up")
+    }
+
+    func testRadioCanBeWashed() throws {
+        try wash(.radio)
+        XCTAssertTrue(game.state.isRadioDead)
+        XCTAssertEqual(game.state.results, ["Bowl: Clean", "Radio: Easy listening. Very easy."])
+        XCTAssertEqual(game.state.note, Deed.killedRadio.complaint)
+    }
+
+    func testDisposalSpitsOutTheRadio() throws {
+        let radio = try startRadio()
+        // Out of the disposal's reach.
+        teleport(game.dishes[0].entity, to: Kitchen.rackHome + [-2, 0.7, 1.3])
+        teleport(radio, to: Kitchen.sinkFloor + [0, 1, 0])
+        try run(0.5)
+        var sounds: [String] = []
+        game.onSound = { sounds.append($0) }
+        point(at: Kitchen.disposal + [0, 0.25, 0])
+        try grip(true)
+        try grip(false)
+        try run(5)
+        XCTAssertTrue(sounds.contains("thud"))
+        XCTAssertNotNil(radio.parent)
+    }
+
+    func testDeadRadioKeysLeaveTheSettingsAlone() throws {
+        let radio = try startRadio()
+        teleport(radio, to: [-3, 5, 3])
+        try run(2)
+        let defaults = UserDefaults.standard
+        let saved = ["song", "music"].map { defaults.object(forKey: $0) as? NSObject }
+        let view = InputView()
+        view.game = game
+        for key in ["m", "n", "b"] {
+            view.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: 0)))
+        }
+        XCTAssertEqual(["song", "music"].map { defaults.object(forKey: $0) as? NSObject }, saved)
+        XCTAssertTrue(game.state.message.contains("dead"), game.state.message)
+    }
+
+    func testDeadRadioStaysSilentUntilTheNextRound() throws {
+        Music.select(.ragtime)
+        let player = try XCTUnwrap(Music.player)
+        player.volume = 0
+        // Stopped first, so there's no record scratch.
+        defer {
+            player.stop()
+            Music.setPlaying(false)
+        }
+        Music.isRadioDead = true
+        Music.setPlaying(true)
+        XCTAssertFalse(player.isPlaying)
+        Music.isRadioDead = false
+        XCTAssertTrue(player.isPlaying)
+    }
+
     func testFaucetFillsFloatsAndOverflows() throws {
         try start(.new, [.bowl, .pot])
         let bowl = game.dishes[0].entity
@@ -414,12 +531,15 @@ final class PlayTests: XCTestCase {
         for level in Level.allCases {
             try start(level, [.bowl], clutterCount: level.clutterCount)
             let clutter = game.clutter.map(\.entity)
-            XCTAssertEqual(clutter.count, level.clutterCount, level.rawValue)
+            // The radio is extra.
+            XCTAssertEqual(clutter.count, level.clutterCount + 1, level.rawValue)
             XCTAssertTrue(clutter.allSatisfy { $0.position.y > Kitchen.counterTop }, level.rawValue)
             teleport(clutter[0], to: [-3, 5, 3])
             try run(6)
             XCTAssertNil(clutter[0].parent, "swept up")
-            XCTAssertEqual(game.clutter.count, level.clutterCount - 1)
+            XCTAssertEqual(game.clutter.count, level.clutterCount)
+            let radio = try XCTUnwrap(game.clutter.last).entity.position
+            XCTAssertLessThan(distance(simd_float2(radio.x, radio.z), Clutter.radioSpot), 0.1, "the radio's spot stays clear")
         }
     }
 

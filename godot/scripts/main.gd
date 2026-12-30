@@ -41,6 +41,7 @@ func _start(level: Level) -> void:
 	_end_round()
 	_game = Game.new(level)
 	_game.sounded.connect(_jukebox.play)
+	_game.radio_clicked.connect(_jukebox.toggle_playing)
 	_game.finished.connect(_show_results)
 	add_child(_game)
 	_reflection = Reflection.new(_game.kitchen)
@@ -57,6 +58,7 @@ func _end_round() -> void:
 		_game.queue_free()
 		_game = null
 	_jukebox.set_water(0)
+	_jukebox.is_radio_dead = false
 	_results.hide()
 	if _blackout_fade:
 		_blackout_fade.kill()
@@ -91,6 +93,8 @@ func _process(_dt: float) -> void:
 	_game.ray_origin = camera.project_ray_origin(mouse)
 	_game.ray_direction = camera.project_ray_normal(mouse)
 	_game.twist = Vector2(_axis(KEY_E, KEY_Q), _axis(KEY_A, KEY_D))
+	_game.is_radio_on = _jukebox.is_playing
+	_jukebox.is_radio_dead = _game.is_radio_dead
 	_jukebox.set_water(0.5 if _game.is_bursting else 0.25 if _game.is_faucet_on else 0.0)
 
 	_clock_label.text = _clock(_game.time)
@@ -135,6 +139,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _game:
 		_game.is_gripping = event.pressed
 	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if _game and _game.is_radio_dead and event.keycode in [KEY_M, KEY_N, KEY_B]:
+		_game.mourn_radio()
 		return
 	match event.keycode:
 		KEY_M:
@@ -290,7 +297,7 @@ func _build_menu(layer: CanvasLayer) -> void:
 	music.add_child(_song_picker)
 	column.add_child(music)
 
-	column.add_child(_centered(_label("""Point at something and hold click to grab it. Let go to drop it. Click the faucet and the red button to use them.
+	column.add_child(_centered(_label("""Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
 A / D: roll wrist   Q / E: tilt wrist   To close: grab the front edge of the rack and push it in
 M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu""", 15)))
 	column.add_child(_centered(_label("Plates go on edge. Everything else goes face down.", 16, true)))

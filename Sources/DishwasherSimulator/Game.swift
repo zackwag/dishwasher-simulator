@@ -22,6 +22,7 @@ struct Snapshot: Equatable {
     var isFaucetOn = false
     /// The breaker has tripped.
     var isDark = false
+    var isRadioDead = false
     var results: [String] = []
     var note = ""
     var total: Float { time + penalty }
@@ -88,6 +89,10 @@ final class Game {
     var input = Input()
     var onChange: (Snapshot) -> Void = { _ in }
     var onSound: (String) -> Void = { _ in }
+    /// Someone wants the music on or off.
+    var onRadioClick: () -> Void = {}
+    /// Whether the music is playing, as far as the settings go.
+    var isRadioOn = true
 
     private(set) var state = Snapshot()
     private let hand: Hand
@@ -98,11 +103,15 @@ final class Game {
     private var wasGripping = false
     /// Clicked and on its way to the hand. `grip` is in dish space.
     private var reaching: (item: Prop, grip: simd_float3)?
+    private var reachTime: Float = 0
+    /// Hold the radio longer than this to pick it up.
+    private static let tapTime: Float = 0.35
     private var roll: Float = 0
     private var pitch: Float = 0
 
     private var contacts: [any Cancellable] = []
     private var junk: [Junk] = []
+    private var radio: Junk?
     /// Off the counter but not yet landed.
     private var falling: [Junk] = []
     var clutter: [(kind: Clutter, entity: ModelEntity)] { junk.map { ($0.kind, $0.entity) } }
@@ -175,6 +184,7 @@ final class Game {
         temporary.append((fence, 2))
 
         junk = Clutter.scatter(clutterCount ?? level.clutterCount).map { Junk($0.kind, $0.entity) }
+        radio = junk.last
         junk.forEach { kitchen.root.addChild($0.entity) }
     }
 
@@ -246,6 +256,7 @@ final class Game {
         }
         temporary.removeAll { $0.expires < age }
         dropClutter()
+        radio?.entity.findEntity(named: "light")?.isEnabled = isRadioOn && !state.isRadioDead
         darkTime -= dt
         state.isDark = darkTime > 0
 
@@ -326,6 +337,9 @@ final class Game {
 
         if !input.gripping {
             release()
+            if let radio, reaching?.item === radio {
+                clickRadio()
+            }
             reaching = nil
             isPushing = false
         } else if !wasGripping, state.phase == .playing {
@@ -343,6 +357,7 @@ final class Game {
                 pushStart = spot.z
             } else {
                 reaching = propUnderCursor(input, scene)
+                reachTime = 0
                 if reaching == nil, isFaucetUnderCursor(input) {
                     state.isFaucetOn.toggle()
                     onSound("Pop")
@@ -376,13 +391,33 @@ final class Game {
         target = simd_clamp(target, [-13, 0.3, -10], [12, 10, 6])
         hand.drive(to: target, orientation: wrist, gripping: input.gripping, dt: dt)
 
-        if let reaching {
+        reachTime += dt
+        let isTap = reaching?.item === radio && reachTime < Self.tapTime
+        if let reaching, !isTap {
             let point = reaching.item.entity.convert(position: reaching.grip, to: nil)
             if distance(point, hand.gripPoint) < 0.35 {
                 grab(reaching.item, at: reaching.grip)
             }
         }
         pullHeldDish(dt)
+    }
+
+    private func clickRadio() {
+        if state.isRadioDead {
+            mournRadio()
+            return
+        }
+        onSound("Pop")
+        onRadioClick()
+    }
+
+    func mournRadio() {
+        say("The radio is dead. Enjoy the quiet.")
+    }
+
+    private func killRadio() {
+        state.isRadioDead = true
+        deeds.insert(.killedRadio)
     }
 
     private var railPoint: simd_float3 {
@@ -563,6 +598,8 @@ final class Game {
             say(item.kind.epitaph)
             if item.kind == .plant {
                 deeds.insert(.smashedPlant)
+            } else if item === radio {
+                killRadio()
             }
             if let color = item.kind.debris {
                 item.entity.removeFromParent()
@@ -756,7 +793,7 @@ final class Game {
                 shatter(item)
                 say("The disposal ate the \(item.kind.rawValue)! +\(Int(Penalty.broken))s")
                 deeds.insert(.fedDisposal)
-            } else if let item = prop as? Junk, item.kind != .toaster {
+            } else if let item = prop as? Junk, item.kind != .toaster, item.kind != .radio {
                 junk.removeAll { $0 === item }
                 item.entity.removeFromParent()
                 scatterDebris(at: item.entity.position, material(item.kind.debris ?? .white, roughness: 0.5))
@@ -898,11 +935,18 @@ final class Game {
 
     private func fryToasters() {
         let surface = Kitchen.sinkFloor.y + waterDepth
-        for item in junk where item.kind == .toaster && !item.isFried && held?.item !== item && isInSink(item) {
+        for item in junk where (item.kind == .toaster || item.kind == .radio) && !item.isFried && held?.item !== item && isInSink(item) {
             guard item.entity.position.y + item.bounds(item.entity.orientation).min.y < surface else {
                 continue
             }
             item.isFried = true
+            if item === radio {
+                let wasPlaying = isRadioOn && !state.isRadioDead
+                killRadio()
+                if !wasPlaying {
+                    continue
+                }
+            }
             char(item)
             show(Effects.sparks(), at: item.entity.position + [0, 0.5, 0], for: 3)
             release()
@@ -911,7 +955,9 @@ final class Game {
                 dish.entity.physicsMotion?.linearVelocity = kick
             }
             darkTime = 2.5
-            deeds.insert(.zapped)
+            if item !== radio {
+                deeds.insert(.zapped)
+            }
             onSound("zap")
             onSound("gasp")
             say("ZAP! There goes the breaker.")
@@ -1039,6 +1085,8 @@ final class Game {
             case .toaster:
                 char(item)
                 deeds.insert(.washedToaster)
+            case .radio:
+                killRadio()
             case .plant:
                 deeds.insert(.washedPlant)
             case .towels:

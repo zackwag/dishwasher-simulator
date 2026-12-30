@@ -17,6 +17,8 @@ var was_hit := false
 ## Seconds spent on the floor, or negative if it hasn't touched it.
 var floor_time := -1.0
 var is_fried := false
+## The radio's, lit while it plays.
+var power_light: MeshInstance3D
 var _gunk := Node3D.new()
 
 
@@ -244,4 +246,25 @@ func _build_clutter() -> void:
 				var blade := Shapes.add(visual, Shapes.sphere(0.5), leaf)
 				blade.transform = Transform3D(turn * Basis.from_scale(Vector3(0.1, 1, 0.28)), Vector3(0, -0.2, 0) + turn * Vector3(0, 0.5, 0))
 			shape = Shapes.disc_shape(0.42, size.y)
+		"radio":
+			var front := size.z / 2
+			var cream := Shapes.plain(Color(0.95, 0.9, 0.75), 0.45)
+			var dark := Shapes.plain(Color(0.1, 0.09, 0.08), 0.6)
+			var chrome := Shapes.plain(Color(0.8, 0.8, 0.8), 0.25, 1)
+			Shapes.add_box(visual, size, Vector3.ZERO, Shapes.glossy(Color(0.7, 0.13, 0.1), 0.35), 0.14)
+			Shapes.add_box(visual, Vector3(1.06, 0.9, 0.04), Vector3(-0.38, 0, front), cream, 0.02)
+			for i in 5:
+				Shapes.add_box(visual, Vector3(0.92, 0.08, 0.04), Vector3(-0.38, 0.32 - i * 0.16, front + 0.015), dark)
+			var dial := Shapes.add(visual, Shapes.cylinder(0.3, 0.08), cream, Vector3(0.58, 0.12, front + 0.02))
+			dial.rotation.x = PI / 2
+			var needle := Shapes.add_box(visual, Vector3(0.05, 0.26, 0.03), Vector3(0.64, 0.2, front + 0.06), dark)
+			needle.rotation.z = -0.6
+			var antenna := Shapes.add(visual, Shapes.cylinder(0.035, 1.5), chrome, Vector3(0.44, h + 0.62, -0.2))
+			antenna.rotation.z = 0.55
+			Shapes.add(visual, Shapes.sphere(0.07), chrome, Vector3(0.05, h + 1.26, -0.2))
+			Shapes.add(visual, Shapes.sphere(0.09), dark, Vector3(0.75, h, 0.12))
+			var glow := Shapes.plain(Color(0.3, 1, 0.35))
+			glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			power_light = Shapes.add(visual, Shapes.sphere(0.1), glow, Vector3(0.75, h, 0.12))
+			shape = Shapes.box_shape(size)
 	Shapes.add_shape(self, shape)

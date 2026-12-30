@@ -94,6 +94,8 @@ struct RootView: View {
 
     var body: some View {
         content.onChange(of: waterVolume) { Sounds.setWater(volume: $1) }
+            .onChange(of: game != nil && state.isRadioDead) { Music.isRadioDead = $1 }
+            .onChange(of: isMusicOn) { game?.isRadioOn = $1 }
     }
 
     private var waterVolume: Float {
@@ -146,7 +148,7 @@ struct RootView: View {
                 SongPicker(song: $song).frame(width: 360)
             }
             Text("""
-            Point at something and hold click to grab it. Let go to drop it. Click the faucet and the red button to use them.
+            Point at something and hold click to grab it. Let go to drop it. Click the faucet, the red button and the radio to use them.
             A / D: roll wrist   Q / E: tilt wrist   To close: grab the front edge of the rack and push it in
             M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu
             """)
@@ -213,6 +215,8 @@ struct RootView: View {
         let next = Game(level: level)
         state = Snapshot()
         isRecord = false
+        next.isRadioOn = isMusicOn
+        next.onRadioClick = { Music.togglePlaying() }
         next.onSound = { Sounds.play($0) }
         next.onChange = { snapshot in
             if snapshot.phase == .done, state.phase != .done {
@@ -352,6 +356,10 @@ final class InputView: NSView {
             return
         }
         if event.isARepeat {
+            return
+        }
+        if "mnb".contains(key), let game, game.state.isRadioDead {
+            game.mournRadio()
             return
         }
         switch key {

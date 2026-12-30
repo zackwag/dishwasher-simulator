@@ -185,7 +185,9 @@ func test_clutter_never_overlaps_or_starts_in_the_sink() -> void:
 			var props := ClutterKind.scatter(count)
 			var toasters := props.filter(func(prop: Prop) -> bool: return prop.clutter.name == "toaster").size()
 			check(toasters >= 1, "there's always a toaster")
-			check(props.size() == count if count < 10 else props.size() < count, "%d of %d" % [props.size(), count])
+			check(props.back().title() == "radio" and props.filter(func(prop: Prop) -> bool: return prop.clutter == ClutterKind.RADIO).size() == 1, "there's exactly one radio")
+			var loose := props.size() - 1
+			check(loose == count if count < 10 else loose < count, "%d of %d" % [loose, count])
 			for prop in props:
 				var reach := Vector2(prop.clutter.size.x, prop.clutter.size.z).length() / 2
 				var spot := prop.position
@@ -197,7 +199,9 @@ func test_clutter_never_overlaps_or_starts_in_the_sink() -> void:
 					check(other == prop or gap > reach + Vector2(other.clutter.size.x, other.clutter.size.z).length() / 2, "%s in %s" % [prop.title(), other.title()])
 			for prop in props:
 				prop.free()
-	check(ClutterKind.scatter(0).is_empty())
+	var alone := ClutterKind.scatter(0)
+	check(alone.size() == 1, "just the radio")
+	alone[0].free()
 
 
 func test_clutter_repeats_only_once_it_runs_out() -> void:

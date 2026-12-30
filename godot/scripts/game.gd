@@ -4,6 +4,8 @@ extends Node3D
 
 signal sounded(sound: String)
 signal finished
+## Someone wants the music on or off.
+signal radio_clicked
 
 enum Phase { PLAYING, CLOSING, WASHING, OPENING, DONE }
 
@@ -11,6 +13,8 @@ enum Phase { PLAYING, CLOSING, WASHING, OPENING, DONE }
 const CLOSING_TIME := 2.0
 ## How long the player has to confirm leaving dishes out.
 const WARNING_TIME := 6.0
+## Hold the radio longer than this to pick it up.
+const TAP_TIME := 0.35
 
 # Player input, written by whoever runs the round.
 var ray_origin := Vector3(0, 17, -2)
@@ -18,6 +22,8 @@ var ray_direction := Vector3.DOWN
 ## How the wrist is being turned: x for tilt, y for roll, each from -1 to 1.
 var twist := Vector2.ZERO
 var is_gripping := false
+## Whether the music is playing, as far as the settings go.
+var is_radio_on := true
 
 # What the player sees.
 var phase := Phase.PLAYING
@@ -28,6 +34,7 @@ var is_bursting := false
 var is_faucet_on := false
 ## The breaker has tripped.
 var is_dark := false
+var is_radio_dead := false
 var results: Array[String] = []
 var note := ""
 
@@ -35,6 +42,7 @@ var level: Level
 var kitchen: Kitchen
 var dishes: Array[Prop] = []
 var clutter: Array[Prop] = []
+var radio: Prop
 var cat: Cat
 var foam: Foam
 var water_depth := Kitchen.SHALLOW
@@ -54,6 +62,7 @@ var _held_grip := Vector3.ZERO
 ## Clicked and on its way to the hand.
 var _reaching: Prop
 var _reaching_grip := Vector3.ZERO
+var _reach_time := 0.0
 var _was_gripping := false
 var _roll := 0.0
 var _tilt := 0.0
@@ -114,6 +123,7 @@ func _init(which: Level, kinds: Array[DishKind] = [], clutter_count := -1) -> vo
 	_temporary[fence] = 2.0
 
 	clutter = ClutterKind.scatter(level.clutter_count if clutter_count < 0 else clutter_count)
+	radio = clutter.back()
 	for prop in clutter:
 		add_child(prop)
 
@@ -162,6 +172,8 @@ func _physics_process(dt: float) -> void:
 			_temporary.erase(node)
 			node.queue_free()
 	_drop_clutter()
+	if is_instance_valid(radio):
+		radio.power_light.visible = is_radio_on and not is_radio_dead
 	_dark_time -= dt
 	is_dark = _dark_time > 0
 	_update_cat(dt)
@@ -237,6 +249,8 @@ func _move_hand(dt: float) -> void:
 
 	if not is_gripping:
 		_release()
+		if _reaching and _reaching == radio:
+			_click_radio()
 		_reaching = null
 		_is_pushing = false
 	elif not _was_gripping and phase == Phase.PLAYING:
@@ -262,7 +276,9 @@ func _move_hand(dt: float) -> void:
 		target = _cursor_hit().position - Hand.GRIP_OFFSET + Vector3.UP
 	_hand.drive(target.clamp(Vector3(-13, 0.3, -10), Vector3(12, 10, 6)), wrist, is_gripping, dt)
 
-	if _reaching and (_reaching.transform * _reaching_grip).distance_to(_hand.grip_point()) < 0.35:
+	_reach_time += dt
+	var is_tap := _reaching == radio and _reach_time < TAP_TIME
+	if _reaching and not is_tap and (_reaching.transform * _reaching_grip).distance_to(_hand.grip_point()) < 0.35:
 		_grab(_reaching, _reaching_grip)
 	_pull_held(dt)
 
@@ -283,6 +299,7 @@ func _click() -> void:
 		_push_start = _cursor_point(_rail_point().y).z
 		return
 	_reach_for_prop()
+	_reach_time = 0
 	if _reaching:
 		return
 	if _is_faucet_under_cursor():
@@ -291,6 +308,23 @@ func _click() -> void:
 	elif _grinding <= 0 and _is_under_cursor(Kitchen.DISPOSAL + Vector3(0, 0.25, 0), 0.6):
 		_grinding = 5
 		sounded.emit("disposal")
+
+
+func _click_radio() -> void:
+	if is_radio_dead:
+		mourn_radio()
+		return
+	sounded.emit("pop")
+	radio_clicked.emit()
+
+
+func mourn_radio() -> void:
+	_say("The radio is dead. Enjoy the quiet.")
+
+
+func _kill_radio() -> void:
+	is_radio_dead = true
+	_deeds[Deed.KILLED_RADIO] = true
 
 
 ## The rack's front edge, unless something is in the way.
@@ -463,6 +497,8 @@ func _drop_clutter() -> void:
 		_say(prop.clutter.epitaph)
 		if prop.clutter.name == "plant":
 			_deeds[Deed.SMASHED_PLANT] = true
+		elif prop == radio:
+			_kill_radio()
 		if prop.clutter.debris.a > 0:
 			_scatter_debris(prop.position, Shapes.plain(prop.clutter.debris, 0.5))
 			_remove(prop)
@@ -626,11 +662,16 @@ func _float_dishes(dt: float) -> void:
 func _fry_toasters() -> void:
 	var surface := Kitchen.SINK_FLOOR.y + water_depth
 	for prop in clutter:
-		if prop.clutter.name != "toaster" or prop.is_fried or prop == _held or not _is_in_sink(prop):
+		if prop.clutter.name not in ["toaster", "radio"] or prop.is_fried or prop == _held or not _is_in_sink(prop):
 			continue
 		if prop.world_bounds().position.y >= surface:
 			continue
 		prop.is_fried = true
+		if prop == radio:
+			var was_playing := is_radio_on and not is_radio_dead
+			_kill_radio()
+			if not was_playing:
+				continue
 		prop.char_black()
 		_show(Effects.sparks(), prop.position + Vector3(0, 0.5, 0), 3)
 		_release()
@@ -638,7 +679,8 @@ func _fry_toasters() -> void:
 			if _is_in_sink(dish):
 				dish.linear_velocity = Vector3(randf_range(-1.5, 1.5), randf_range(4, 7), randf_range(-1, 1))
 		_dark_time = 2.5
-		_deeds[Deed.ZAPPED] = true
+		if prop != radio:
+			_deeds[Deed.ZAPPED] = true
 		sounded.emit("zap")
 		sounded.emit("gasp")
 		_say("ZAP! There goes the breaker.")
@@ -665,7 +707,7 @@ func _run_disposal(dt: float) -> void:
 			_shatter(prop)
 			_say("The disposal ate the %s! +%ds" % [prop.title(), Scoring.BROKEN_PENALTY])
 			_deeds[Deed.FED_DISPOSAL] = true
-		elif prop.clutter and prop.clutter.name != "toaster":
+		elif prop.clutter and prop.clutter.name not in ["toaster", "radio"]:
 			var color := prop.clutter.debris if prop.clutter.debris.a > 0 else Color.WHITE
 			_remove(prop)
 			_scatter_debris(prop.position, Shapes.plain(color, 0.5))
@@ -890,6 +932,8 @@ func _wash_clutter() -> void:
 			"toaster":
 				prop.char_black()
 				_deeds[Deed.WASHED_TOASTER] = true
+			"radio":
+				_kill_radio()
 			"plant":
 				_deeds[Deed.WASHED_PLANT] = true
 			"dish soap":
