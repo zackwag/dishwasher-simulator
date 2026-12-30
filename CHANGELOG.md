@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.5.1...mac-v0.6.0) (2026-12-30)
+
+
+### Features
+
+* close the dishwasher with dishes left out ([#18](https://github.com/zackwag/dishwasher-simulator/issues/18)) ([2a39eed](https://github.com/zackwag/dishwasher-simulator/commit/2a39eed46a1c8d4311848614d39ebc6b1b4e7d39))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.6.0 ([#35](https://github.com/zackwag/dishwasher-simulator/issues/35)) ([09ab931](https://github.com/zackwag/dishwasher-simulator/commit/09ab931f9770eeb1cf83b200bf061dc5f7fc7f46))
+
 ## [0.5.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.5.0...mac-v0.5.1) (2026-12-30)
 
 
