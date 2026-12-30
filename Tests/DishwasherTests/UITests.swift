@@ -161,6 +161,12 @@ final class UITests: XCTestCase {
         }
     }
 
+    /// Drops the toaster in the sink, without any dishes to land on and stay dry.
+    private func bathe(_ game: Game) throws {
+        game.dishes.forEach { $0.entity.isEnabled = false }
+        try XCTUnwrap(game.clutter.first { $0.kind == .toaster }).entity.position = Kitchen.sinkFloor + [0, 1, 0]
+    }
+
     /// Puts every dish in the rack and shoves it shut with the mouse.
     private func finish(_ game: Game) throws {
         try takeOver(game)
@@ -340,7 +346,7 @@ final class UITests: XCTestCase {
         try launch()
         let game = try start(.new)
         try takeOver(game)
-        try XCTUnwrap(game.clutter.first { $0.kind == .toaster }).entity.position = Kitchen.sinkFloor + [0, 1, 0]
+        try bathe(game)
         try run(0.5)
         try wait("the pop-up") { shows("Achievement: Bath Bomb") }
         try tap("\u{1b}")
@@ -363,8 +369,7 @@ final class UITests: XCTestCase {
             return try XCTUnwrap(image.colorAt(x: image.pixelsWide / 2, y: image.pixelsHigh / 2)).alphaComponent
         }
         XCTAssertLessThan(try shade(), 0.1)
-        let toaster = try XCTUnwrap(game.clutter.first { $0.kind == .toaster }).entity
-        toaster.position = Kitchen.sinkFloor + [0, 1, 0]
+        try bathe(game)
         try run(0.5)
         XCTAssert(game.state.isDark)
         try wait("the lights go out") { (try? shade()) ?? 0 > 0.7 }

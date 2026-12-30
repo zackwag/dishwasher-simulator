@@ -258,6 +258,9 @@ func test_a_slower_round_is_no_record() -> void:
 func test_achievements_pop_up_and_are_listed() -> void:
 	await launch()
 	await start(Level.ALL[0])
+	# Out of the way, so the toaster can't land on them and stay dry.
+	for dish: Prop in main._game.dishes:
+		dish.teleport(Vector3(-9, 40, 3))
 	# The toaster is always first.
 	main._game.clutter[0].teleport(Kitchen.SINK_FLOOR + Vector3(0, 1, 0))
 	await run(0.5)
