@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.8.0...windows-v0.9.0) (2026-12-30)
+
+
+### Features
+
+* score rounds in points ([#21](https://github.com/zackwag/dishwasher-simulator/issues/21)) ([9688aa3](https://github.com/zackwag/dishwasher-simulator/commit/9688aa383c436bca928ba87b4a08cf75376ff146))
+
 ## [0.8.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.7.0...windows-v0.8.0) (2026-12-30)
 
 
