@@ -372,7 +372,7 @@ final class Game {
             (input.keys.contains(plus) ? 1 : 0) - (input.keys.contains(minus) ? 1 : 0)
         }
         roll += axis("a", "d") * 2.4 * dt
-        pitch += axis("e", "q") * 2.4 * dt
+        pitch += axis("w", "s") * 2.4 * dt
         let wrist = simd_quatf(angle: roll, axis: [0, 0, 1]) * simd_quatf(angle: pitch, axis: [1, 0, 0])
 
         if !input.gripping {
@@ -429,7 +429,7 @@ final class Game {
             target = cursorHit(input, scene).point - Hand.gripOffset + [0, 1, 0]
         }
         target = simd_clamp(target, [-13, 0.3, -10], [12, 10, 6])
-        hand.drive(to: target, orientation: wrist, gripping: input.gripping, dt: dt)
+        hand.drive(to: target, orientation: wrist, gripping: input.gripping, isCarrying: held != nil, dt: dt)
 
         reachTime += dt
         let isTap = reaching?.item === radio && reachTime < Self.tapTime

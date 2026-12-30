@@ -49,7 +49,7 @@ Mac releases need these repository secrets: `CERTIFICATE_P12` (a Developer ID Ap
 | Click the red button | Run the garbage disposal |
 | Click the cat | Shoo |
 | A / D | Roll the wrist |
-| Q / E | Tilt the wrist |
+| W / S | Tilt the wrist |
 | Grab the rack's front edge and push | Close the dishwasher |
 | M | Play or pause the music |
 | N / B | Next or previous song |

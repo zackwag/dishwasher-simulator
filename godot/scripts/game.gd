@@ -318,7 +318,7 @@ func _move_hand(dt: float) -> void:
 		target = _reaching.transform * _reaching_grip - Hand.GRIP_OFFSET
 	else:
 		target = _cursor_hit().position - Hand.GRIP_OFFSET + Vector3.UP
-	_hand.drive(target.clamp(Vector3(-13, 0.3, -10), Vector3(12, 10, 6)), wrist, is_gripping, dt)
+	_hand.drive(target.clamp(Vector3(-13, 0.3, -10), Vector3(12, 10, 6)), wrist, is_gripping, _held != null, dt)
 
 	_reach_time += dt
 	var is_tap := _reaching == radio and _reach_time < TAP_TIME
