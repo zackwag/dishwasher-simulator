@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.6.0...mac-v0.7.0) (2026-12-30)
+
+
+### Features
+
+* put a radio on the counter ([#19](https://github.com/zackwag/dishwasher-simulator/issues/19)) ([d97f118](https://github.com/zackwag/dishwasher-simulator/commit/d97f118bc5b5ded28caea847c98d3d71972d2a10))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.7.0 ([#37](https://github.com/zackwag/dishwasher-simulator/issues/37)) ([309a787](https://github.com/zackwag/dishwasher-simulator/commit/309a787fc1c9bb7235ec449e934cea462f436b99))
+
 ## [0.6.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.5.1...mac-v0.6.0) (2026-12-30)
 
 
