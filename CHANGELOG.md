@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.10.0...mac-v0.10.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* give the right arm a right hand ([#41](https://github.com/zackwag/dishwasher-simulator/issues/41)) ([1aff611](https://github.com/zackwag/dishwasher-simulator/commit/1aff611efb74603253687389f784143ff889a638))
+* stop counting things on the counter as in the rack ([#50](https://github.com/zackwag/dishwasher-simulator/issues/50)) ([04cc70d](https://github.com/zackwag/dishwasher-simulator/commit/04cc70d67beac693d2b3aff260abf637bcb064a0))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.10.1 ([#53](https://github.com/zackwag/dishwasher-simulator/issues/53)) ([8cffe38](https://github.com/zackwag/dishwasher-simulator/commit/8cffe38bfc53e4aa73404d6b32f031b4201312cf))
+
 ## [0.10.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.9.0...mac-v0.10.0) (2026-12-30)
 
 
