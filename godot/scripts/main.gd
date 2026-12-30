@@ -21,7 +21,7 @@ var _level_label := _label("", 18)
 var _clock_label := _label("", 34, true)
 var _penalty_label := _label("", 18, true)
 var _message_label := _label("", 28, true)
-var _help_label := _label("Hold click to grab   A/D roll   Q/E tilt   Space shove   M play/pause   N/B skip song   L dark mode   R restart   Esc menu", 16)
+var _help_label := _label("Hold click to grab   A/D roll   Q/E tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc menu", 16)
 var _results := HBoxContainer.new()
 
 
@@ -147,8 +147,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_night(not _is_night)
 		KEY_R when _game:
 			_start(_game.level)
-		KEY_SPACE when _game:
-			_game.shoves_asked += 1
 		KEY_ESCAPE when _game:
 			_show_menu()
 
@@ -288,7 +286,7 @@ func _build_menu(layer: CanvasLayer) -> void:
 	column.add_child(music)
 
 	column.add_child(_centered(_label("""Point at something and hold click to grab it. Let go to drop it. Click the faucet and the red button to use them.
-A / D: roll wrist   Q / E: tilt wrist   Space: shove the rack in
+A / D: roll wrist   Q / E: tilt wrist   To close: grab the front edge of the rack and push it in
 M: play or pause music   N / B: next or previous song   R: restart   L: dark mode   Esc: menu""", 15)))
 	column.add_child(_centered(_label("Plates go on edge. Everything else goes face down.", 16, true)))
 

@@ -7,13 +7,15 @@ signal finished
 
 enum Phase { PLAYING, CLOSING, WASHING, OPENING, DONE }
 
+## Slow enough for the hand to keep up.
+const CLOSING_TIME := 2.0
+
 # Player input, written by whoever runs the round.
 var ray_origin := Vector3(0, 17, -2)
 var ray_direction := Vector3.DOWN
 ## How the wrist is being turned: x for tilt, y for roll, each from -1 to 1.
 var twist := Vector2.ZERO
 var is_gripping := false
-var shoves_asked := 0
 
 # What the player sees.
 var phase := Phase.PLAYING
@@ -61,7 +63,13 @@ var _age := 0.0
 var _phase_time := 0.0
 var _message_time := 0.0
 var _shoves := 0
-var _jolt_time := 1.0
+var _is_pushing := false
+## How far into a shove the rack is, from 0 to 1.
+var _push := 0.0
+# Where along the rack's front rail the hand is, and the cursor's depth when it got there.
+var _push_x := 0.0
+var _push_start := 0.0
+var _jolt_time := 0.4
 var _until_slam: float
 var _puddle: MeshInstance3D
 var _until_drip := 0.0
@@ -134,8 +142,6 @@ func _physics_process(dt: float) -> void:
 	_message_time -= dt
 	if _message_time < 0:
 		message = ""
-	var shoves := shoves_asked
-	shoves_asked = 0
 	for prop in dishes + _falling:
 		prop.update_contacts()
 	if phase == Phase.PLAYING:
@@ -157,16 +163,16 @@ func _physics_process(dt: float) -> void:
 		Phase.PLAYING:
 			time += dt
 			_attack_with_door(dt)
+			_push_rack(dt)
 			_leak(dt)
 			_run_water(dt)
 			_fry_toasters()
 			_run_disposal(dt)
-			if shoves > 0:
-				_shove_rack()
 		Phase.CLOSING:
-			_set_rack(1 - _phase_time / 1.2)
-			if _phase_time > 1.2:
+			_set_rack(1 - _phase_time / CLOSING_TIME)
+			if _phase_time > CLOSING_TIME:
 				_enter(Phase.WASHING)
+				_hand.visible = false
 				_show(Effects.suds(level.rack_size.x), Vector3(Kitchen.RACK_HOME.x, 4.1, -2.4), 6)
 				sounded.emit("wash")
 				_wash_clutter()
@@ -223,12 +229,23 @@ func _move_hand(dt: float) -> void:
 	if not is_gripping:
 		_release()
 		_reaching = null
+		_is_pushing = false
 	elif not _was_gripping and phase == Phase.PLAYING:
 		_click()
 	_was_gripping = is_gripping
 
 	var target: Vector3
-	if _held:
+	if phase == Phase.CLOSING:
+		# Sees the rack in, then lifts the door shut.
+		target = _rail_point()
+		var swing := kitchen.door.rotation.x
+		if swing < 0:
+			# Aims ahead of the door, because the hand trails whatever it chases.
+			target = kitchen.door.position + Vector3(0, 0, 4.4).rotated(Vector3.RIGHT, maxf(swing - 0.5, -PI / 2))
+		target -= Hand.GRIP_OFFSET
+	elif _is_pushing:
+		target = _rail_point() - Hand.GRIP_OFFSET
+	elif _held:
 		target = _carry_position(wrist) - wrist * _held_offset
 	elif _reaching:
 		target = _reaching.transform * _reaching_grip - Hand.GRIP_OFFSET
@@ -251,6 +268,11 @@ func _click() -> void:
 		_say("Shoo!")
 		_shoo_cat()
 		return
+	if _is_rail_under_cursor():
+		_is_pushing = true
+		_push_x = _cursor_point(_rail_point().y).x - Kitchen.RACK_HOME.x
+		_push_start = _cursor_point(_rail_point().y).z
+		return
 	_reach_for_prop()
 	if _reaching:
 		return
@@ -260,6 +282,18 @@ func _click() -> void:
 	elif _grinding <= 0 and _is_under_cursor(Kitchen.DISPOSAL + Vector3(0, 0.25, 0), 0.6):
 		_grinding = 5
 		sounded.emit("disposal")
+
+
+## The rack's front edge, unless something is in the way.
+func _is_rail_under_cursor() -> bool:
+	var rail := _rail_point()
+	var spot := _cursor_point(rail.y)
+	return (absf(spot.x - Kitchen.RACK_HOME.x) < level.rack_size.x / 2 + 0.3 and absf(spot.z - rail.z) < 0.5
+		and not _cursor_hit().collider is Prop)
+
+
+func _rail_point() -> Vector3:
+	return kitchen.rack.transform * Vector3(_push_x, 0.65, level.rack_size.z / 2)
 
 
 func _is_faucet_under_cursor() -> bool:
@@ -727,7 +761,9 @@ func _is_on_counter(prop: Variant) -> bool:
 # --- Rack and door ---
 
 func _set_rack(open: float) -> void:
-	kitchen.rack.position.z = Kitchen.RACK_HOME.z - (1 - smoothstep(0, 1, open)) * Kitchen.RACK_TRAVEL
+	var z := Kitchen.RACK_HOME.z - (1 - smoothstep(0, 1, open)) * Kitchen.RACK_TRAVEL
+	# Carries on from wherever the shove left it.
+	kitchen.rack.position.z = minf(z, kitchen.rack.position.z) if phase == Phase.CLOSING else z
 	# The door waits for the rack to get out of its way.
 	kitchen.door.rotation.x = -PI / 2 * (1 - smoothstep(0, 0.4, open))
 
@@ -744,12 +780,23 @@ func _attack_with_door(dt: float) -> void:
 		_say("SLAM!", 1)
 		if cat and cat.mood == Cat.Mood.NAPPING:
 			_shoo_cat()
+		_is_pushing = false
 		_jolt(2.5)
-	if _jolt_time < 0.4:
-		_jolt_time += dt
-		var bump := sin(minf(_jolt_time / 0.4, 1) * PI)
-		kitchen.rack.position.z = Kitchen.RACK_HOME.z - bump * 0.3
-		kitchen.door.rotation.x = -bump * 0.12
+	_jolt_time = minf(_jolt_time + dt, 0.4)
+	var bump := sin(_jolt_time / 0.4 * PI)
+	kitchen.rack.position.z = Kitchen.RACK_HOME.z - maxf(bump, _push) * 0.3
+	kitchen.door.rotation.x = -bump * 0.12
+
+
+## The rack only gives a little until the hand has pushed far enough to make it a shove.
+func _push_rack(dt: float) -> void:
+	var goal := 0.0
+	if _is_pushing and _hand.grip_point().distance_to(_rail_point()) < 0.8:
+		goal = clampf(_push_start - _cursor_point(_rail_point().y).z, 0, 1)
+	_push = move_toward(_push, goal, dt * 4)
+	if _push == 1:
+		_is_pushing = false
+		_shove_rack()
 
 
 func _jolt(strength: float) -> void:
@@ -772,7 +819,6 @@ func _sticks_out(prop: Prop) -> bool:
 
 
 func _shove_rack() -> void:
-	_release()
 	if cat and cat.mood in [Cat.Mood.NAPPING, Cat.Mood.JUMPING_IN]:
 		_say("Not with the cat in there! Click to shoo it.")
 		return
@@ -792,7 +838,6 @@ func _shove_rack() -> void:
 		_say("The rack is stuck. Shove it again!")
 		return
 
-	kitchen.rack.position = Kitchen.RACK_HOME
 	_washed = loaded_clutter
 	for prop in _washed:
 		clutter.erase(prop)
@@ -802,7 +847,6 @@ func _shove_rack() -> void:
 	_stop_burst()
 	is_faucet_on = false
 	_run_water(0)
-	_hand.visible = false
 	_enter(Phase.CLOSING)
 
 
