@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.4.0...mac-v0.5.0) (2026-12-30)
+
+
+### Features
+
+* draw a simpler app icon for small sizes ([#15](https://github.com/zackwag/dishwasher-simulator/issues/15)) ([f361ba4](https://github.com/zackwag/dishwasher-simulator/commit/f361ba4fa300784edecc44ff87542d1ce8a8eec1))
+
+
+### Bug Fixes
+
+* outline the messages so they show up over the window ([#32](https://github.com/zackwag/dishwasher-simulator/issues/32)) ([8e3edcd](https://github.com/zackwag/dishwasher-simulator/commit/8e3edcdc170890cfd695d5115efe4f62d3ec1926))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.5.0 ([#31](https://github.com/zackwag/dishwasher-simulator/issues/31)) ([e62a2e4](https://github.com/zackwag/dishwasher-simulator/commit/e62a2e442dd57a2fa3a509925640afa7e1800ec3))
+
 ## [0.4.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.3.1...mac-v0.4.0) (2026-12-30)
 
 
