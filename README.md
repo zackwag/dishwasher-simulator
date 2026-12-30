@@ -9,7 +9,7 @@ scripts/make-app.sh
 open "Dishwasher Simulator.app"
 ```
 
-Or `swift run` during development, and `swift test` for the rules plus a headless bot that plays the real physics.
+Or `swift run` during development, and `swift test` for the rules, a headless bot that plays the real physics, the screens (in a window that never shows) and the rendered frames. `swift test --filter UITests` and `--filter RenderTests` run just those last two.
 
 ## Godot version
 
