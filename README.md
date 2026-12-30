@@ -19,13 +19,15 @@ Or `swift run` during development, and `swift test` for the rules plus a headles
 godot --path godot
 godot --headless --path godot --script tests/unit.gd
 godot --headless --path godot --fixed-fps 60 --script tests/run.gd
+godot --headless --path godot --fixed-fps 60 --script tests/ui.gd
+godot --audio-driver Dummy --position 3000,3000 --path godot --fixed-fps 60 --script tests/render.gd
 mkdir -p godot/export
 godot --headless --path godot --export-release Windows
 godot --headless --path godot --export-release Linux
 godot --headless --path godot --export-release macOS
 ```
 
-Exports land in `godot/export/`.
+Exports land in `godot/export/`. `tests/render.gd` checks real frames, so it needs a graphics device and opens a window off screen.
 
 ## Releases
 
