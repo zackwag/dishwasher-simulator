@@ -69,10 +69,24 @@ jobs:
           godot="engine/Godot_v${GODOT}_${{ matrix.console }}"
           "$godot" --headless --path godot --import
           "$godot" --headless --path godot --log-file "$PWD/unit.log" --script tests/unit.gd
+          "$godot" --headless --path godot --log-file "$PWD/ui.log" --fixed-fps 60 --script tests/ui.gd
           "$godot" --headless --path godot --log-file "$PWD/run.log" --fixed-fps 60 --script tests/run.gd
           # Godot exits with 0 when a script doesn't parse.
           grep " tests, 0 failures" unit.log
+          grep " tests, 0 failures" ui.log
           grep " tests, 0 failures" run.log
+
+      # The runner has no GPU, but Windows comes with a software Direct3D 12 device.
+      - name: Rendering tests
+        if: runner.os == 'Windows'
+        run: |
+          # Without a device Godot opens a dialog, which nobody is here to close.
+          timeout 600 "engine/Godot_v${GODOT}_${{ matrix.console }}" --audio-driver Dummy --rendering-driver d3d12 --path godot --log-file "$PWD/render.log" --fixed-fps 60 --script tests/render.gd || true
+          if ! grep "Forward+ - Using Device" render.log; then
+            echo "::warning::Rendering tests SKIPPED: this runner has no device for the Forward+ renderer."
+            exit 0
+          fi
+          grep " tests, 0 failures" render.log
 
       - name: Export
         run: |
