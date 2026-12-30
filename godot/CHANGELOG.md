@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.11.1...windows-v0.12.0) (2026-12-30)
+
+
+### Features
+
+* pause for options with volume and hand speed ([#44](https://github.com/zackwag/dishwasher-simulator/issues/44)) ([b6e487e](https://github.com/zackwag/dishwasher-simulator/commit/b6e487eeff2615ee10d9101bceb2f5f3fd400915))
+
 ## [0.11.1](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.11.0...windows-v0.11.1) (2026-12-30)
 
 
