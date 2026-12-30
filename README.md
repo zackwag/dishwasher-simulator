@@ -61,8 +61,9 @@ The hand raises and lowers itself over the counter's edge, the rack and other di
 ## Rules
 
 - Plates and sheet pans go on edge. Everything else goes face down.
-- Every surviving dish has to be in the rack, and nothing can stick out or the door jams.
-- Penalties: 30s per broken dish, 15s per dish that isn't clean, 5s per dish dropped on the floor.
+- Nothing can stick out of the rack or the door jams.
+- To close without every dish loaded, shove twice: once for the warning, once to mean it. At least one dish has to be in the rack.
+- Penalties: 30s per broken dish, 30s per dish left out, 15s per dish that isn't clean, 5s per dish dropped on the floor.
 
 ## Bad ideas
 

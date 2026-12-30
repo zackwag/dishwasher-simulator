@@ -112,6 +112,14 @@ final class Game {
     private var phaseTime: Float = 0
     private var messageTime: Float = 0
     private var shoves = 0
+    /// How long the player has to confirm leaving dishes out.
+    private static let warningTime: Float = 6
+    /// How many left-out dishes the player was last warned about, until when, and how many they agreed to.
+    private var warnedLeft = 0
+    private var warningEnds: Float = 0
+    private var agreedLeft = 0
+    /// Dishes the rack went in without.
+    private var leftOut: [Item] = []
     /// Slow enough for the hand to keep up.
     private static let closingTime: Float = 2
     private(set) var isPushing = false
@@ -230,6 +238,7 @@ final class Game {
         if state.phase == .playing {
             handleImpacts(dt)
         }
+        rescueLeftOut()
         moveHand(now, dt, scene)
         aimMarker(scene)
         for item in temporary where item.expires < age {
@@ -615,8 +624,18 @@ final class Game {
         place(item, slot: Int.random(in: 0..<8), height: 1.5)
         item.entity.physicsMotion = PhysicsMotionComponent()
         item.entity.resetPhysicsTransform()
+        if leftOut.contains(where: { $0 === item }) {
+            return
+        }
         state.penalty += Penalty.dropped
         say("Five-second rule! +\(Int(Penalty.dropped))s")
+    }
+
+    /// The rack and door move through anything below the counter.
+    private func rescueLeftOut() {
+        for item in leftOut where item.entity.position.y < Kitchen.sinkFloor.y - 0.3 {
+            returnToSink(item)
+        }
     }
 
     private func shatter(_ item: Item) {
@@ -1041,13 +1060,16 @@ final class Game {
             say("Not with the cat in there! Click to shoo it.")
             return
         }
-        let left = items.filter { !level.contains(inRack($0)) }.count
-        guard left == 0 else {
-            say("\(left) dish\(left == 1 ? "" : "es") still to load!")
+        let loaded = items.filter { level.contains(inRack($0)) }
+        guard items.isEmpty || !loaded.isEmpty else {
+            say("No dishes in the rack. Nothing to wash!")
+            return
+        }
+        guard mayLeave(items.count - loaded.count) else {
             return
         }
         let loadedJunk = junk.filter { isInRack($0) }
-        if let culprit = items.first(where: { !level.doorClears(inRack($0)) })?.kind.rawValue ?? loadedJunk.first(where: sticksOut)?.kind.name {
+        if let culprit = loaded.first(where: { !level.doorClears(inRack($0)) })?.kind.rawValue ?? loadedJunk.first(where: sticksOut)?.kind.name {
             jolt(strength: 2)
             say("CLUNK. The \(culprit) is sticking out!")
             return
@@ -1060,7 +1082,8 @@ final class Game {
         }
         washed = loadedJunk
         junk.removeAll { item in loadedJunk.contains { $0 === item } }
-        for item in items + loadedJunk as [Prop] {
+        leftOut = items.filter { item in !loaded.contains { $0 === item } }
+        for item in loaded + loadedJunk as [Prop] {
             item.entity.physicsBody = nil
             item.entity.physicsMotion = nil
             item.entity.collision = nil
@@ -1073,9 +1096,26 @@ final class Game {
         enter(.closing)
     }
 
+    /// Warns first, and asks again whenever the number of dishes left out changes.
+    private func mayLeave(_ left: Int) -> Bool {
+        if left > 0, left != agreedLeft, left != warnedLeft || age > warningEnds {
+            warnedLeft = left
+            warningEnds = age + Self.warningTime
+            let cost = Int(Penalty.leftOut)
+            let warning = left == 1
+                ? "1 dish still to load! Shove again to leave it, +\(cost)s"
+                : "\(left) dishes still to load! Shove again to leave them, +\(cost)s each"
+            say(warning, for: Self.warningTime)
+            return false
+        }
+        agreedLeft = left
+        return true
+    }
+
     private func revealResults() {
-        let verdicts = judge(items.map { Dish($0.kind, at: $0.entity.position(relativeTo: nil), orientation: $0.entity.orientation(relativeTo: nil)) })
-        for (item, verdict) in zip(items, verdicts) {
+        let loaded = items.filter { item in !leftOut.contains { $0 === item } }
+        let verdicts = judge(loaded.map { Dish($0.kind, at: $0.entity.position(relativeTo: nil), orientation: $0.entity.orientation(relativeTo: nil)) })
+        for (item, verdict) in zip(loaded, verdicts) {
             state.results.append("\(item.kind.rawValue.capitalized): \(verdict.rawValue)")
             if verdict == .clean {
                 item.entity.findEntity(named: "gunk")?.removeFromParent()
@@ -1090,6 +1130,11 @@ final class Game {
                     materials: [material(.grime, roughness: 0.1, opacity: 0.9)]
                 ))
             }
+        }
+        for item in leftOut {
+            state.results.append("\(item.kind.rawValue.capitalized): \(Verdict.leftOut.rawValue)")
+            state.penalty += Penalty.leftOut
+            deeds.insert(.leftSomeOut)
         }
         for item in washed {
             state.results.append("\(item.kind.name.prefix(1).uppercased() + item.kind.name.dropFirst()): \(item.kind.washed)")

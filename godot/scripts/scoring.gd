@@ -4,8 +4,11 @@ const CLEAN := "Clean"
 const GROSS_WATER := "Full of gross water"
 const BLOCKED := "Still dirty: stacked against another dish"
 const FLAT := "Still dirty: lying flat"
+const LEFT_OUT := "Still dirty: left out"
 
 const BROKEN_PENALTY := 30
+## As much as breaking one, so giving up early never pays.
+const LEFT_OUT_PENALTY := 30
 const UNCLEAN_PENALTY := 15
 const DROPPED_PENALTY := 5
 

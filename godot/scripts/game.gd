@@ -9,6 +9,8 @@ enum Phase { PLAYING, CLOSING, WASHING, OPENING, DONE }
 
 ## Slow enough for the hand to keep up.
 const CLOSING_TIME := 2.0
+## How long the player has to confirm leaving dishes out.
+const WARNING_TIME := 6.0
 
 # Player input, written by whoever runs the round.
 var ray_origin := Vector3(0, 17, -2)
@@ -63,6 +65,12 @@ var _age := 0.0
 var _phase_time := 0.0
 var _message_time := 0.0
 var _shoves := 0
+## How many left-out dishes the player was last warned about, until when, and how many they agreed to.
+var _warned_left := 0
+var _warning_ends := 0.0
+var _agreed_left := 0
+## Dishes the rack went in without.
+var _left_out: Array[Prop] = []
 var _is_pushing := false
 ## How far into a shove the rack is, from 0 to 1.
 var _push := 0.0
@@ -146,6 +154,7 @@ func _physics_process(dt: float) -> void:
 		prop.update_contacts()
 	if phase == Phase.PLAYING:
 		_handle_impacts(dt)
+	_rescue_left_out()
 	_move_hand(dt)
 	_aim_marker()
 	for node: Node in _temporary.keys():
@@ -502,8 +511,17 @@ func _is_in_sink(prop: Prop) -> bool:
 func _return_to_sink(prop: Prop) -> void:
 	prop.floor_time = -1
 	_place(prop, randi() % 8, 1.5)
+	if prop in _left_out:
+		return
 	penalty += Scoring.DROPPED_PENALTY
 	_say("Five-second rule! +%ds" % Scoring.DROPPED_PENALTY)
+
+
+## The rack and door move through anything below the counter.
+func _rescue_left_out() -> void:
+	for prop in _left_out:
+		if prop.position.y < Kitchen.SINK_FLOOR.y - 0.3:
+			_return_to_sink(prop)
 
 
 func _shatter(prop: Prop) -> void:
@@ -822,12 +840,14 @@ func _shove_rack() -> void:
 	if cat and cat.mood in [Cat.Mood.NAPPING, Cat.Mood.JUMPING_IN]:
 		_say("Not with the cat in there! Click to shoo it.")
 		return
-	var left := dishes.filter(func(prop: Prop) -> bool: return not _is_in_rack(prop)).size()
-	if left > 0:
-		_say("%d dish%s still to load!" % [left, "" if left == 1 else "es"])
+	var loaded := dishes.filter(_is_in_rack)
+	if dishes and not loaded:
+		_say("No dishes in the rack. Nothing to wash!")
+		return
+	if not _may_leave(dishes.size() - loaded.size()):
 		return
 	var loaded_clutter := clutter.filter(_is_in_rack)
-	var culprits := (dishes + loaded_clutter).filter(_sticks_out)
+	var culprits := (loaded + loaded_clutter).filter(_sticks_out)
 	if culprits:
 		_jolt(2)
 		_say("CLUNK. The %s is sticking out!" % culprits[0].title())
@@ -841,13 +861,27 @@ func _shove_rack() -> void:
 	_washed = loaded_clutter
 	for prop in _washed:
 		clutter.erase(prop)
-	for prop: Prop in dishes + _washed:
+	_left_out = dishes.filter(func(prop: Prop) -> bool: return prop not in loaded)
+	for prop: Prop in loaded + _washed:
 		prop.ride(kitchen.rack)
 	message = ""
 	_stop_burst()
 	is_faucet_on = false
 	_run_water(0)
 	_enter(Phase.CLOSING)
+
+
+## Warns first, and asks again whenever the number of dishes left out changes.
+func _may_leave(left: int) -> bool:
+	if left > 0 and left != _agreed_left and (left != _warned_left or _age > _warning_ends):
+		_warned_left = left
+		_warning_ends = _age + WARNING_TIME
+		var cost := Scoring.LEFT_OUT_PENALTY
+		_say("1 dish still to load! Shove again to leave it, +%ds" % cost if left == 1
+			else "%d dishes still to load! Shove again to leave them, +%ds each" % [left, cost], WARNING_TIME)
+		return false
+	_agreed_left = left
+	return true
 
 
 func _wash_clutter() -> void:
@@ -872,12 +906,13 @@ func _wash_clutter() -> void:
 func _reveal_results() -> void:
 	var kinds: Array[DishKind] = []
 	var poses: Array[Transform3D] = []
-	for prop in dishes:
+	var loaded := dishes.filter(func(prop: Prop) -> bool: return prop not in _left_out)
+	for prop: Prop in loaded:
 		kinds.append(prop.dish)
 		poses.append(prop.visual.global_transform)
 	var verdicts := Scoring.judge(kinds, poses)
-	for i in dishes.size():
-		var prop := dishes[i]
+	for i in loaded.size():
+		var prop: Prop = loaded[i]
 		results.append("%s: %s" % [_capitalized(prop.title()), verdicts[i]])
 		if verdicts[i] == Scoring.CLEAN:
 			prop.wash_off()
@@ -887,6 +922,10 @@ func _reveal_results() -> void:
 		penalty += Scoring.UNCLEAN_PENALTY
 		if verdicts[i] == Scoring.GROSS_WATER:
 			prop.fill_with_gross_water()
+	for prop in _left_out:
+		results.append("%s: %s" % [_capitalized(prop.title()), Scoring.LEFT_OUT])
+		penalty += Scoring.LEFT_OUT_PENALTY
+		_deeds[Deed.LEFT_SOME_OUT] = true
 	for prop in _washed:
 		results.append("%s: %s" % [_capitalized(prop.title()), prop.clutter.washed])
 	if _broken > 0:
