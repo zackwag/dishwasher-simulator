@@ -225,6 +225,9 @@ final class RenderTests: XCTestCase {
     }
 
     func testEffectsAreVisible() throws {
+        if target.device.name.contains("Paravirtual") {
+            throw XCTSkip("Virtual Macs, like GitHub's, don't draw particles.")
+        }
         try show(Kitchen(level: .new))
         // White steam hardly shows on white marble by day.
         setNight(true)
