@@ -101,6 +101,9 @@ enum Music {
 
 @MainActor
 enum Sounds {
+    private static let volume: Float = 0.5
+    /// Evens out the loudest recordings.
+    static let trims: [String: Float] = ["meow": 0.55, "plate-break": 0.65, "gasp": 0.75, "glass-break": 0.85, "scratch": 0.85]
     private static var playing: [AVAudioPlayer] = []
     private static let spray: AVAudioPlayer? = {
         let player = Assets.url("spray", "m4a").flatMap { try? AVAudioPlayer(contentsOf: $0) }
@@ -110,7 +113,7 @@ enum Sounds {
 
     static func setWater(volume: Float) {
         if volume > 0 {
-            spray?.volume = volume
+            spray?.volume = volume * Self.volume
             spray?.play()
         } else {
             spray?.stop()
@@ -119,17 +122,18 @@ enum Sounds {
 
     /// Plays a bundled recording, or failing that a macOS system sound.
     static func play(_ name: String, volume: Float = 1) {
+        let loudness = volume * Self.volume * trims[name, default: 1]
         guard let url = Assets.url(name, "m4a"), let player = try? AVAudioPlayer(contentsOf: url) else {
             // Copied because a shared NSSound won't overlap itself.
             let sound = NSSound(named: name)?.copy() as? NSSound
-            sound?.volume = volume
+            sound?.volume = loudness
             sound?.play()
             return
         }
         // A player falls silent once released, so hold on to it until it's done.
         playing.removeAll { !$0.isPlaying }
         playing.append(player)
-        player.volume = volume
+        player.volume = loudness
         // The crowd needs a beat to notice.
         player.play(atTime: player.deviceCurrentTime + (name == "gasp" ? 0.35 : 0))
         if name.hasSuffix("-break") || name == "zap" {

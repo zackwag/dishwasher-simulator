@@ -11,6 +11,10 @@ const SONGS := {
 	"funked-up": "Funked Up",
 }
 
+const VOLUME := 0.5
+## Evens out the loudest recordings.
+const TRIMS := {"meow": 0.55, "plate-break": 0.65, "gasp": 0.75, "glass-break": 0.85, "scratch": 0.85}
+
 var song: String
 var is_playing: bool
 var _music := AudioStreamPlayer.new()
@@ -72,7 +76,7 @@ func toggle_playing() -> void:
 
 func set_water(volume: float) -> void:
 	if volume > 0:
-		_water.volume_linear = volume
+		_water.volume_linear = volume * VOLUME
 	if _water.playing != (volume > 0):
 		_water.playing = volume > 0
 
@@ -86,7 +90,7 @@ func play(sound: String, volume := 1.0) -> void:
 		await get_tree().create_timer(0.35).timeout
 	var player := AudioStreamPlayer.new()
 	player.stream = load("res://audio/%s.ogg" % sound)
-	player.volume_linear = volume
+	player.volume_linear = volume * VOLUME * TRIMS.get(sound, 1.0)
 	player.finished.connect(player.queue_free)
 	add_child(player)
 	player.play()
