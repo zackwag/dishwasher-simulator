@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.11.0...mac-v0.11.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* turn the sound effects down ([#43](https://github.com/zackwag/dishwasher-simulator/issues/43)) ([91a8908](https://github.com/zackwag/dishwasher-simulator/commit/91a890817f36977354da7e9566c11bf4abe047f4))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.11.1 ([#57](https://github.com/zackwag/dishwasher-simulator/issues/57)) ([6e6c4a2](https://github.com/zackwag/dishwasher-simulator/commit/6e6c4a22d4c3cc3cfb10796b2424193eb55837dc))
+
 ## [0.11.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.10.1...mac-v0.11.0) (2026-12-30)
 
 
