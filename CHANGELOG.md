@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.19.1...mac-v0.20.0) (2026-12-31)
+
+
+### Features
+
+* add a slider for the shirt color ([#86](https://github.com/zackwag/dishwasher-simulator/issues/86)) ([4a871ba](https://github.com/zackwag/dishwasher-simulator/commit/4a871ba7aab9edd76b26e07768c31fa4952c4a0f))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.20.0 ([#87](https://github.com/zackwag/dishwasher-simulator/issues/87)) ([e214176](https://github.com/zackwag/dishwasher-simulator/commit/e2141764bc88a66b57a9ae24e2445f0fbcf1b278))
+
 ## [0.19.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.19.0...mac-v0.19.1) (2026-12-31)
 
 
