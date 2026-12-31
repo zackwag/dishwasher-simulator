@@ -15,6 +15,7 @@ enum Achievement: String, CaseIterable {
     case greekWedding = "Greek Wedding"
     case fashionedWay = "The Good Ol' Fashioned Way"
     case seasoned = "Seasoned"
+    case handsOn = "Hands-On Learning"
     case fullSet = "Full Set"
 
     /// Only shown once it's earned.
@@ -33,6 +34,7 @@ enum Achievement: String, CaseIterable {
         case .greekWedding: "Broke three dishes in one round."
         case .fashionedWay: "Put the dish soap in the sink."
         case .seasoned: "Washed the cast iron."
+        case .handsOn: "Put your hand in the disposal."
         case .fullSet: "Everything else on this list."
         }
     }
@@ -48,6 +50,7 @@ enum Achievement: String, CaseIterable {
         case .brokeLots: self = .greekWedding
         case .soapedSink: self = .fashionedWay
         case .washedPan: self = .seasoned
+        case .caughtHand: self = .handsOn
         default: return nil
         }
     }

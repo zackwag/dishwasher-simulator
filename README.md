@@ -74,7 +74,7 @@ Press Esc during a round, or the Options button on the start screen.
 - Plates and sheet pans go on edge. Everything else goes face down.
 - Nothing can stick out of the rack or the door jams.
 - To close without every dish loaded, shove twice: once for the warning, once to mean it. At least one dish has to be in the rack.
-- Penalties: 30s per broken dish, 30s per dish left out, 30s for washing the cast iron pan, 15s per dish that isn't clean, 5s per dish dropped on the floor.
+- Penalties: 30s per broken dish, 30s per dish left out, 30s for washing the cast iron pan, 15s per dish that isn't clean, 10s for a hand in the garbage disposal, 5s per dish dropped on the floor.
 
 ## Points
 
@@ -87,7 +87,7 @@ After the wash, each dish gets its verdict in turn. Click to skip to the results
 
 ## Achievements
 
-There are 14, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
+There are 15, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
 
 ## Bad ideas
 
@@ -99,7 +99,7 @@ There are 14, saved between rounds and listed from the start screen. The ones yo
 - The radio is where the music comes from. Drown it, drop it or wash it, and the rest of the round is silent.
 - Anything that fits in the rack can be washed. Dish soap counts as anything.
 - Dish soap also works in the sink. It makes suds, not clean dishes.
-- The garbage disposal eats whatever it can reach.
+- The garbage disposal eats whatever it can reach. That includes you, if you click the drain while it runs.
 - A cat may stop by to push things off the counter and nap in the rack. You can't close the door on it.
 - Your roommate leaves a note about all of it.
 

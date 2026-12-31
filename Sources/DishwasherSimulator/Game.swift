@@ -198,6 +198,11 @@ final class Game {
     /// Seconds of disposal left to run, and until its next bite.
     private var grinding: Float = 0
     private var untilBite: Float = 0
+    /// Seconds until the disposal gives the hand back.
+    private var caught: Float = 0
+    private static let caughtTime: Float = 2.5
+    var isHandCaught: Bool { caught > 0 }
+    var isHandBandaged: Bool { hand.isBandaged }
     private(set) var cat: Cat?
     var untilCat = Float.random(in: 15...40)
     private var victim: Junk?
@@ -439,7 +444,7 @@ final class Game {
             }
             reaching = nil
             isPushing = false
-        } else if !wasGripping, state.phase == .playing {
+        } else if !wasGripping, state.phase == .playing, !isHandCaught {
             if state.isBursting, isFaucetUnderCursor(input) {
                 stopBurst()
                 say("Phew.")
@@ -447,6 +452,13 @@ final class Game {
             } else if let cat, isUnderCursor(cat.entity.position + [0, 0.9, 0], input, within: 1), cat.mood != .leaving {
                 say("Shoo!")
                 shooCat()
+            } else if grinding > 0, isUnderCursor(Kitchen.sinkFloor, input, within: 0.6) {
+                caught = Self.caughtTime
+                grinding = max(grinding, caught + 0.1)
+                untilBite = 0.4
+                say("It's got your hand!")
+                onSound("disposal")
+                onSound("gasp")
             } else if isRailUnderCursor(input, scene) {
                 let spot = cursorPoint(input, atHeight: railPoint.y)
                 isPushing = true
@@ -476,6 +488,8 @@ final class Game {
                 target = kitchen.door.position + ahead.act([0, 0, 4.4])
             }
             target -= Hand.gripOffset
+        } else if isHandCaught {
+            target = Kitchen.sinkFloor - Hand.gripOffset + [sin(age * 47), 0, cos(age * 39)] * 0.8
         } else if isPushing {
             target = railPoint - Hand.gripOffset
         } else if let held {
@@ -882,6 +896,11 @@ final class Game {
         grinding -= dt
         untilBite -= dt
         waterDepth -= dt * 0.3
+        // It only chews on one thing at a time.
+        if isHandCaught {
+            chewHand(dt)
+            return
+        }
         for prop in items + junk as [Prop] where isInSink(prop) && held?.item !== prop {
             var pull = Kitchen.sinkFloor - prop.entity.position
             pull.y = 0
@@ -912,6 +931,25 @@ final class Game {
             // The lists just changed.
             break
         }
+    }
+
+    private func chewHand(_ dt: Float) {
+        caught -= dt
+        if isHandCaught {
+            if untilBite <= 0 {
+                untilBite = 0.4
+                onSound("thud")
+            }
+            let shake: simd_float3 = [sin(age * 31), sin(age * 37), 0]
+            kitchen.camera.position = Kitchen.cameraPosition + shake * 0.08
+            return
+        }
+        kitchen.camera.position = Kitchen.cameraPosition
+        hand.isBandaged = true
+        state.penalty += Penalty.caught
+        deeds.insert(.caughtHand)
+        say("It's called a DISPOSAL. +\(Int(Penalty.caught))s", for: 4)
+        onSound("Pop")
     }
 
     // MARK: The cat
@@ -1046,6 +1084,7 @@ final class Game {
         release()
         reaching = nil
         isPushing = false
+        caught = 0
         hand.marker.isEnabled = false
         puddle?.removeFromParent()
         puddle = nil

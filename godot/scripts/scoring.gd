@@ -13,6 +13,8 @@ const LEFT_OUT_PENALTY := 30
 const RUINED_PENALTY := 30
 const UNCLEAN_PENALTY := 15
 const DROPPED_PENALTY := 5
+## For feeding the disposal a hand.
+const CAUGHT_PENALTY := 10
 
 
 ## A round's points, and how they add up.
