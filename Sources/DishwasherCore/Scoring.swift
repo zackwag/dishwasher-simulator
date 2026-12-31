@@ -17,6 +17,8 @@ public enum Penalty {
     public static let ruined: Float = 30
     public static let unclean: Float = 15
     public static let dropped: Float = 5
+    /// For feeding the disposal a hand.
+    public static let caught: Float = 10
 }
 
 /// A round's points, and how they add up.

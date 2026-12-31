@@ -677,6 +677,42 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.earned, [.feedingTime])
     }
 
+    func testDisposalGrabsTheHand() throws {
+        try start(.new, [.bowl])
+        let bowl = game.dishes[0].entity
+        teleport(bowl, to: [6, 6, -6])
+        point(at: Kitchen.sinkFloor)
+        try grip(true)
+        try grip(false)
+        XCTAssertFalse(game.isHandCaught, "it isn't running")
+        point(at: Kitchen.disposal + [0, 0.25, 0])
+        try grip(true)
+        try grip(false)
+        point(at: Kitchen.sinkFloor)
+        try grip(true)
+        try grip(false)
+        XCTAssertTrue(game.isHandCaught)
+        // No getting away.
+        let resting = bowl.position.y
+        point(at: bowl.position)
+        try grip(true)
+        try run(1)
+        XCTAssertTrue(game.isHandCaught)
+        XCTAssertEqual(bowl.position.y, resting, accuracy: 0.05)
+        XCTAssertNotEqual(game.kitchen.camera.position, Kitchen.cameraPosition)
+        XCTAssertEqual(game.state.penalty, 0)
+        try grip(false)
+        try run(1.5)
+        XCTAssertFalse(game.isHandCaught)
+        XCTAssertTrue(game.isHandBandaged)
+        XCTAssertEqual(game.kitchen.camera.position, Kitchen.cameraPosition)
+        XCTAssertEqual(game.state.penalty, Penalty.caught)
+        XCTAssertEqual(game.state.earned, [.handsOn])
+        try grip(true)
+        try run(1)
+        XCTAssertGreaterThan(bowl.position.y, resting + 0.1, "and back to work")
+    }
+
     func testDisposalSpitsOutThePan() throws {
         try start(.new, [.bowl], hasPan: true)
         teleport(game.dishes[0].entity, to: [6, 6, -6])

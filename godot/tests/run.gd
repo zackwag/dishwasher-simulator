@@ -128,6 +128,33 @@ func test_washing_the_pan_ruins_it() -> void:
 	check(game.note == Deed.COMPLAINTS[Deed.WASHED_PAN], game.note)
 
 
+func test_disposal_grabs_the_hand() -> void:
+	await start(0, ["bowl"])
+	var bowl := game.dishes[0]
+	bowl.teleport(Vector3(6, 6, -6))
+	await click(Kitchen.SINK_FLOOR)
+	check(game._caught <= 0, "it isn't running")
+	await click(Kitchen.DISPOSAL + Vector3(0, 0.25, 0))
+	await click(Kitchen.SINK_FLOOR)
+	check(game._caught > 0)
+	# No getting away.
+	var resting := bowl.position.y
+	point(bowl.position)
+	await grip(true)
+	await run(1)
+	check(game._caught > 0 and absf(bowl.position.y - resting) < 0.05, bowl.position)
+	check(game.kitchen.camera.position != Kitchen.CAMERA_POSITION and game.penalty == 0)
+	await grip(false)
+	await run(1.5)
+	check(game._caught <= 0 and game._hand.bandage.visible)
+	check(game.kitchen.camera.position == Kitchen.CAMERA_POSITION)
+	check(game.penalty == Scoring.CAUGHT_PENALTY, game.penalty)
+	check(has_earned([Achievement.HANDS_ON]), game.achievements)
+	await grip(true)
+	await run(1)
+	check(bowl.position.y > resting + 0.1, "and back to work")
+
+
 func test_disposal_spits_out_the_pan() -> void:
 	await start(0, ["bowl"], 0, true)
 	game.dishes[0].teleport(Vector3(6, 6, -6))
@@ -657,7 +684,7 @@ func press(key: Key) -> void:
 func test_achievements_pop_up_and_get_listed() -> void:
 	var folder := DirAccess.create_temp("dishwasher")
 	var main := start_main(folder)
-	check(main._list_button.text == "Achievements 0/14", main._list_button.text)
+	check(main._list_button.text == "Achievements 0/15", main._list_button.text)
 	main._start(Level.ALL[0])
 	main._game.until_cat = INF
 	await run(0.5)
@@ -677,12 +704,12 @@ func test_achievements_pop_up_and_get_listed() -> void:
 	await run(0.1)
 	press(KEY_ESCAPE)
 	main._options.quit.emit()
-	check(main._menu.visible and main._list_button.text == "Achievements 3/14", main._list_button.text)
+	check(main._menu.visible and main._list_button.text == "Achievements 3/15", main._list_button.text)
 	main._list_button.pressed.emit()
 	check(main._list.visible and not main._menu.visible)
 	var lines: Array = main._list_grid.get_children().map(
 		func(entry: Node) -> String: return "%s: %s" % [entry.get_child(0).text, entry.get_child(1).text])
-	check(lines.size() == 14 and "Bath Bomb: Gave the toaster a bath." in lines and "Good Enough: Not yet." in lines, lines)
+	check(lines.size() == 15 and "Bath Bomb: Gave the toaster a bath." in lines and "Good Enough: Not yet." in lines, lines)
 	press(KEY_ESCAPE)
 	check(main._menu.visible and not main._list.visible)
 	main.free()

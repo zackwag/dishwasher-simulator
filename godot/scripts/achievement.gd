@@ -1,7 +1,7 @@
 class_name Achievement
 ## Each is earned once and saved by name.
 
-enum { DID_THE_DISHES, LIKE_THIS, SPEED_CYCLE, GOOD_ENOUGH, BATH_BOMB, UNPLUGGED, BUBBLE_TROUBLE, FEEDING_TIME, OPEN_CONCEPT, NOT_MY_CAT, GREEK_WEDDING, FASHIONED_WAY, SEASONED, FULL_SET }
+enum { DID_THE_DISHES, LIKE_THIS, SPEED_CYCLE, GOOD_ENOUGH, BATH_BOMB, UNPLUGGED, BUBBLE_TROUBLE, FEEDING_TIME, OPEN_CONCEPT, NOT_MY_CAT, GREEK_WEDDING, FASHIONED_WAY, SEASONED, HANDS_ON, FULL_SET }
 
 const NAMES: Array[String] = [
 	"Actually Did the Dishes",
@@ -17,6 +17,7 @@ const NAMES: Array[String] = [
 	"Greek Wedding",
 	"The Good Ol' Fashioned Way",
 	"Seasoned",
+	"Hands-On Learning",
 	"Full Set",
 ]
 
@@ -35,6 +36,7 @@ const HOW: Array[String] = [
 	"Broke three dishes in one round.",
 	"Put the dish soap in the sink.",
 	"Washed the cast iron.",
+	"Put your hand in the disposal.",
 	"Everything else on this list.",
 ]
 
@@ -48,6 +50,7 @@ const BY_DEED := {
 	Deed.BROKE_LOTS: GREEK_WEDDING,
 	Deed.SOAPED_SINK: FASHIONED_WAY,
 	Deed.WASHED_PAN: SEASONED,
+	Deed.CAUGHT_HAND: HANDS_ON,
 }
 
 
