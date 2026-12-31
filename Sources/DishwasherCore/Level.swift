@@ -43,6 +43,15 @@ public enum Level: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// How often a cast iron pan turns up among the dishes.
+    public var panChance: Float {
+        switch self {
+        case .new: 0.25
+        case .rental: 0.5
+        case .seventies: 0.75
+        }
+    }
+
     /// What the sink's plumbing does partway through a round.
     public var leak: Leak? {
         switch self {

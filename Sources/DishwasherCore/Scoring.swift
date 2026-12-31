@@ -13,6 +13,8 @@ public enum Penalty {
     public static let broken: Float = 30
     /// As much as breaking one, so giving up early never pays.
     public static let leftOut: Float = 30
+    /// For washing the cast iron.
+    public static let ruined: Float = 30
     public static let unclean: Float = 15
     public static let dropped: Float = 5
 }
@@ -30,9 +32,9 @@ public struct Score: Equatable, Sendable {
     let level: Level
 
     /// `dishes` is how many the round started with, and `time` includes penalties.
-    public init(clean: Int, of dishes: Int, time: Float, level: Level) {
+    public init(clean: Int, of dishes: Int, time: Float, level: Level, isPanRuined: Bool = false) {
         self.clean = Float(clean) * Self.perDish
-        spotless = clean == dishes ? Self.spotlessBonus : 0
+        spotless = clean == dishes && !isPanRuined ? Self.spotlessBonus : 0
         speed = max(0, Self.speedLimit - time) * Float(clean) / Float(dishes)
         self.level = level
     }

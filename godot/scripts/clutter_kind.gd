@@ -1,5 +1,5 @@
 class_name ClutterKind
-## Loose things on the counter, to steer around, plow through, or throw.
+## Loose things that aren't dishes, to steer around, plow through, or throw.
 
 static var ALL: Array[ClutterKind] = [
 	ClutterKind.new("toaster", Vector3(1.9, 1.3, 1.1), "Clean. Also dead.", "That was a wedding present."),
@@ -12,6 +12,8 @@ static var ALL: Array[ClutterKind] = [
 ]
 ## Where the music comes from, so there's exactly one.
 static var RADIO := ClutterKind.new("radio", Vector3(2.1, 1.3, 0.7), "Easy listening. Very easy.", "That was our song.")
+## Turns up in the sink. The only thing here that's ruined by a wash, and it costs you.
+static var PAN := ClutterKind.new("cast iron pan", Vector3(3.4, 0.45, 2.2), "Rust", "The pan is fine. The floor isn't.")
 ## Right of the dishwasher, too close to the edge for anything to hide it.
 const RADIO_SPOT := Vector2(9.3, -4.2)
 
@@ -34,6 +36,11 @@ func _init(kind_name: String, box: Vector3, after_wash: String, last_words: Stri
 
 static func named(kind_name: String) -> ClutterKind:
 	return ALL[ALL.find_custom(func(kind: ClutterKind) -> bool: return kind.name == kind_name)]
+
+
+## Too tough for the disposal.
+func is_metal() -> bool:
+	return name in ["toaster", "radio", "cast iron pan"]
 
 
 ## Fills the counter on both sides of the sink, leaving out anything there's no room for.
