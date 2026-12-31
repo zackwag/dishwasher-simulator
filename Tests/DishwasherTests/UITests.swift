@@ -168,9 +168,10 @@ final class UITests: XCTestCase {
         }
     }
 
-    /// Drops the toaster in the sink, without any dishes to land on and stay dry.
+    /// Drops the toaster in the sink, without anything there to land on and stay dry.
     private func bathe(_ game: Game) throws {
         game.dishes.forEach { $0.entity.isEnabled = false }
+        game.clutter.first { $0.kind == .pan }?.entity.isEnabled = false
         try XCTUnwrap(game.clutter.first { $0.kind == .toaster }).entity.position = Kitchen.sinkFloor + [0, 1, 0]
     }
 
@@ -432,7 +433,7 @@ final class UITests: XCTestCase {
         try run(0.5)
         try wait("the pop-up") { shows("Achievement: Bath Bomb") }
         try quit()
-        try wait("the count") { shows("Achievements 1/13") }
+        try wait("the count") { shows("Achievements 1/14") }
         try press("Achievements")
         try wait("the list") { shows(Achievement.bathBomb.how) }
         XCTAssert(shows(Achievement.fullSet.rawValue) && !shows(Achievement.fullSet.how))

@@ -9,6 +9,8 @@ const LEFT_OUT := "Still dirty: left out"
 const BROKEN_PENALTY := 30
 ## As much as breaking one, so giving up early never pays.
 const LEFT_OUT_PENALTY := 30
+## For washing the cast iron.
+const RUINED_PENALTY := 30
 const UNCLEAN_PENALTY := 15
 const DROPPED_PENALTY := 5
 
@@ -26,9 +28,9 @@ class Score:
 	var level: Level
 
 	## `dishes` is how many the round started with, and `time` includes penalties.
-	func _init(clean_dishes: int, dishes: int, time: float, which: Level) -> void:
+	func _init(clean_dishes: int, dishes: int, time: float, which: Level, is_pan_ruined := false) -> void:
 		clean = clean_dishes * PER_DISH
-		spotless = SPOTLESS_BONUS if clean_dishes == dishes else 0
+		spotless = SPOTLESS_BONUS if clean_dishes == dishes and not is_pan_ruined else 0
 		speed = maxf(0, SPEED_LIMIT - time) * clean_dishes / dishes
 		level = which
 

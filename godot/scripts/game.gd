@@ -120,7 +120,7 @@ var _until_bite := 0.0
 var _victim: Prop
 
 
-func _init(which: Level, kinds: Array[DishKind] = [], clutter_count := -1) -> void:
+func _init(which: Level, kinds: Array[DishKind] = [], clutter_count := -1, has_pan := kinds.is_empty() and randf() < which.pan_chance) -> void:
 	level = which
 	kitchen = Kitchen.new(level)
 	add_child(kitchen)
@@ -134,6 +134,8 @@ func _init(which: Level, kinds: Array[DishKind] = [], clutter_count := -1) -> vo
 	# Heavy things tumble in first, spaced out because overlapping dishes get flung apart.
 	var by_weight := dishes.duplicate()
 	by_weight.sort_custom(func(a: Prop, b: Prop) -> bool: return a.mass > b.mass)
+	if has_pan:
+		by_weight.push_front(Prop.make_clutter(ClutterKind.PAN))
 	for i in by_weight.size():
 		_place(by_weight[i], i, 0.8 + i * 0.9)
 		add_child(by_weight[i])
@@ -145,6 +147,8 @@ func _init(which: Level, kinds: Array[DishKind] = [], clutter_count := -1) -> vo
 	radio = clutter.back()
 	for prop in clutter:
 		add_child(prop)
+	if has_pan:
+		clutter.append(by_weight[0])
 
 
 func total() -> float:
@@ -163,13 +167,13 @@ func _place(prop: Prop, slot: int, height: float) -> void:
 	var column := slot % 4 - 1.5
 	@warning_ignore("integer_division")
 	var row := slot / 4 % 2 - 0.5
-	# Long things lie front to back, with pot handles at the back, where they fit the rack.
-	var turn := PI / 2 if prop.dish.name in ["pot", "sheet pan"] else 0.0
+	# Long things lie front to back, with handles at the back, where they fit the rack.
+	var turn := PI / 2 if prop.bounds(Basis.IDENTITY).size.x > 2.5 else 0.0
 	var pose := Quaternion(Vector3.UP, turn + randf_range(-0.3, 0.3))
 	var at := Kitchen.SINK_FLOOR + Vector3(column * 1.8, height, row * 2.6)
 
 	# Nudged inside, since a dish that starts in a wall gets flung out.
-	var box := prop.dish.bounds(Basis(pose))
+	var box := prop.bounds(Basis(pose))
 	var room := Vector3(Kitchen.SINK_SIZE.x / 2 - 0.25, 0, Kitchen.SINK_SIZE.y / 2 - 0.25)
 	var nudge := (Kitchen.SINK_FLOOR - room - at - box.position).max(Vector3.ZERO) + (Kitchen.SINK_FLOOR + room - at - box.end).min(Vector3.ZERO)
 	at += Vector3(nudge.x, 0, nudge.z)
@@ -263,7 +267,7 @@ func _earn(achievement: int) -> void:
 func _finish() -> void:
 	_enter(Phase.DONE)
 	if not is_lost:
-		score = Scoring.Score.new(_sparkling.size(), dishes.size() + _broken, total(), level)
+		score = Scoring.Score.new(_sparkling.size(), dishes.size() + _broken, total(), level, _deeds.has(Deed.WASHED_PAN))
 	var is_spotless := score != null and score.is_spotless()
 	if is_spotless:
 		_earn(Achievement.DID_THE_DISHES)
@@ -830,7 +834,7 @@ func _run_disposal(dt: float) -> void:
 			_shatter(prop)
 			_say("The disposal ate the %s! +%ds" % [prop.title(), Scoring.BROKEN_PENALTY])
 			_deeds[Deed.FED_DISPOSAL] = true
-		elif prop.clutter and prop.clutter.name not in ["toaster", "radio"]:
+		elif prop.clutter and not prop.clutter.is_metal():
 			var color := prop.clutter.debris if prop.clutter.debris.a > 0 else Color.WHITE
 			_remove(prop)
 			_scatter_debris(prop.position, Shapes.plain(color, 0.5))
@@ -1060,6 +1064,10 @@ func _wash_clutter() -> void:
 				_kill_radio()
 			"plant":
 				_deeds[Deed.WASHED_PLANT] = true
+			"cast iron pan":
+				prop.coat(Color(0.38, 0.15, 0.05))
+				penalty += Scoring.RUINED_PENALTY
+				_deeds[Deed.WASHED_PAN] = true
 			"dish soap":
 				foam = Foam.on_floor()
 				foam.position = Vector3(Kitchen.RACK_HOME.x, 0, -3)
