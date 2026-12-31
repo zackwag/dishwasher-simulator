@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.16.0...windows-v0.17.0) (2026-12-31)
+
+
+### Features
+
+* add a cast iron pan that shouldn't be washed ([#66](https://github.com/zackwag/dishwasher-simulator/issues/66)) ([2e95c11](https://github.com/zackwag/dishwasher-simulator/commit/2e95c11ef53fe5cdeb348afc83641b31c4cc1c51))
+
 ## [0.16.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.15.0...windows-v0.16.0) (2026-12-31)
 
 
