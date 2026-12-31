@@ -23,6 +23,8 @@ const GRIP_OFFSET := Vector3(0, -0.35, -0.3)
 var speed := DEFAULT_SPEED
 var palm := Node3D.new()
 var marker: MeshInstance3D
+## Around one finger, for anyone who's been in the disposal.
+var bandage: MeshInstance3D
 var _arm: MeshInstance3D
 var _knuckles: Array[Node3D] = []
 var _velocity := Vector3.ZERO
@@ -46,6 +48,8 @@ func _init() -> void:
 		_knuckles.append(knuckle)
 
 	apply_look()
+	bandage = Shapes.add_box(_knuckles[1], Vector3(0.5, 0.5, 0.75), Vector3(0, 0, -0.6), Shapes.plain(Color.WHITE, 0.45), 0.2)
+	bandage.hide()
 
 	_arm = Shapes.add_box(self, Vector3(0.6, 34, 0.6), Vector3.ZERO, Shapes.surface("knit", Color(0.72, 0.2, 0.2), 0, 1, false), 0.3)
 	var yellow := Shapes.plain(Color(1, 0.8, 0))

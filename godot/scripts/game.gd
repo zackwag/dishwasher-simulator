@@ -16,6 +16,8 @@ const CLOSING_TIME := 2.0
 const WARNING_TIME := 6.0
 ## Hold the radio longer than this to pick it up.
 const TAP_TIME := 0.35
+## How long the disposal holds on to a hand.
+const CAUGHT_TIME := 2.5
 
 # Player input, written by whoever runs the round.
 var ray_origin := Vector3(0, 17, -2)
@@ -117,6 +119,8 @@ var _washed: Array[Prop] = []
 ## Seconds of disposal left to run, and until its next bite.
 var _grinding := 0.0
 var _until_bite := 0.0
+## Seconds until the disposal gives the hand back.
+var _caught := 0.0
 var _victim: Prop
 
 
@@ -312,7 +316,7 @@ func _move_hand(dt: float) -> void:
 			_click_radio()
 		_reaching = null
 		_is_pushing = false
-	elif not _was_gripping and phase == Phase.PLAYING:
+	elif not _was_gripping and phase == Phase.PLAYING and _caught <= 0:
 		_click()
 	_was_gripping = is_gripping
 
@@ -325,6 +329,8 @@ func _move_hand(dt: float) -> void:
 			# Aims ahead of the door, because the hand trails whatever it chases.
 			target = kitchen.door.position + Vector3(0, 0, 4.4).rotated(Vector3.RIGHT, maxf(swing - 0.5, -PI / 2))
 		target -= Hand.GRIP_OFFSET
+	elif _caught > 0:
+		target = Kitchen.SINK_FLOOR - Hand.GRIP_OFFSET + Vector3(sin(_age * 47), 0, cos(_age * 39)) * 0.8
 	elif _is_pushing:
 		target = _rail_point() - Hand.GRIP_OFFSET
 	elif _held:
@@ -351,6 +357,14 @@ func _click() -> void:
 	if cat and cat.mood != Cat.Mood.LEAVING and _is_under_cursor(cat.position + Vector3(0, 0.9, 0), 1):
 		_say("Shoo!")
 		_shoo_cat()
+		return
+	if _grinding > 0 and _is_under_cursor(Kitchen.SINK_FLOOR, 0.6):
+		_caught = CAUGHT_TIME
+		_grinding = maxf(_grinding, _caught + 0.1)
+		_until_bite = 0.4
+		_say("It's got your hand!")
+		sounded.emit("disposal")
+		sounded.emit("gasp")
 		return
 	if _is_rail_under_cursor():
 		_is_pushing = true
@@ -729,6 +743,7 @@ func _give_way() -> void:
 	_release()
 	_reaching = null
 	_is_pushing = false
+	_caught = 0
 	_hand.marker.hide()
 	_puddle.queue_free()
 	_puddle = null
@@ -820,6 +835,10 @@ func _run_disposal(dt: float) -> void:
 	_grinding -= dt
 	_until_bite -= dt
 	water_depth -= dt * 0.3
+	# It only chews on one thing at a time.
+	if _caught > 0:
+		_chew_hand(dt)
+		return
 	for prop: Prop in dishes + clutter:
 		if not _is_in_sink(prop) or prop == _held:
 			continue
@@ -845,6 +864,22 @@ func _run_disposal(dt: float) -> void:
 			# Too tough to eat, so it gets spat back.
 			prop.linear_velocity = Vector3(randf_range(-2, 2), 5, randf_range(-1, 1))
 			sounded.emit("thud")
+
+
+func _chew_hand(dt: float) -> void:
+	_caught -= dt
+	if _caught > 0:
+		if _until_bite <= 0:
+			_until_bite = 0.4
+			sounded.emit("thud")
+		kitchen.camera.position = Kitchen.CAMERA_POSITION + Vector3(sin(_age * 31), sin(_age * 37), 0) * 0.08
+		return
+	kitchen.camera.position = Kitchen.CAMERA_POSITION
+	_hand.bandage.show()
+	penalty += Scoring.CAUGHT_PENALTY
+	_deeds[Deed.CAUGHT_HAND] = true
+	_say("It's called a DISPOSAL. +%ds" % Scoring.CAUGHT_PENALTY, 4)
+	sounded.emit("pop")
 
 
 func _grow_puddle(growth: float) -> void:

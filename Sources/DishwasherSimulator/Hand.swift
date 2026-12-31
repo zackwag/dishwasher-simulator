@@ -17,6 +17,12 @@ final class Hand {
     var look = HandLook() {
         didSet { applyLook() }
     }
+    /// Around one finger, for anyone who's been in the disposal.
+    private let bandage = box([0.5, 0.5, 0.75], at: [0, 0, -0.6], .white, corner: 0.2)
+    var isBandaged: Bool {
+        get { bandage.isEnabled }
+        set { bandage.isEnabled = newValue }
+    }
     private var curl: Float = 0
     private var clock: Float = 0
 
@@ -44,6 +50,8 @@ final class Hand {
             knuckles.append((knuckle, simd_quatf(angle: 0, axis: [0, 1, 0])))
         }
         applyLook()
+        knuckles[1].entity.addChild(bandage)
+        isBandaged = false
 
         let shape = ShapeResource.generateBox(size: [0.95, 0.35, 1.3])
         // Only a held dish hits things. An empty hand sweeping the sink would smash everything on it.
