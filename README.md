@@ -87,7 +87,7 @@ After the wash, each dish gets its verdict in turn. Click to skip to the results
 
 ## Achievements
 
-There are 12, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
+There are 13, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
 
 ## Bad ideas
 
@@ -97,6 +97,7 @@ There are 12, saved between rounds and listed from the start screen. The ones yo
 - There's always a toaster. There's always a sink.
 - The radio is where the music comes from. Drown it, drop it or wash it, and the rest of the round is silent.
 - Anything that fits in the rack can be washed. Dish soap counts as anything.
+- Dish soap also works in the sink. It makes suds, not clean dishes.
 - The garbage disposal eats whatever it can reach.
 - A cat may stop by to push things off the counter and nap in the rack. You can't close the door on it.
 - Your roommate leaves a note about all of it.

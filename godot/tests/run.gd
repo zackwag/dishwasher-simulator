@@ -452,6 +452,23 @@ func test_dish_soap_foams() -> void:
 	check(has_earned([Achievement.BUBBLE_TROUBLE, Achievement.DID_THE_DISHES, Achievement.SPEED_CYCLE]), game.achievements)
 
 
+func test_dish_soap_in_the_sink_only_makes_suds() -> void:
+	await start(0, ["bowl"], 7)
+	check(game.suds == null)
+	clutter("dish soap").teleport(Kitchen.SINK_FLOOR + Vector3(2, 1.2, 1))
+	await run(1.5)
+	var suds := game.suds
+	check(suds != null and "Suds" in game.message, game.message)
+	check(has_earned([Achievement.FASHIONED_WAY]), game.achievements)
+	check(game.penalty == 0 and game.foam == null)
+
+	await click(Kitchen.FAUCET + Vector3(0, 1, 0.4))
+	await run(5)
+	check(game.suds == suds, "once is enough")
+	check(game.water_depth > Kitchen.SHALLOW + 0.2)
+	check(absf(suds.position.y - Kitchen.SINK_FLOOR.y - game.water_depth) < 0.01, suds.position)
+
+
 func test_broken_dishes_count_against_the_score() -> void:
 	await start(1, ["bowl", "glass"])
 	set_in_rack(game.dishes[0], -1.5)
@@ -599,7 +616,7 @@ func press(key: Key) -> void:
 func test_achievements_pop_up_and_get_listed() -> void:
 	var folder := DirAccess.create_temp("dishwasher")
 	var main := start_main(folder)
-	check(main._list_button.text == "Achievements 0/12", main._list_button.text)
+	check(main._list_button.text == "Achievements 0/13", main._list_button.text)
 	main._start(Level.ALL[0])
 	main._game.until_cat = INF
 	await run(0.5)
@@ -619,12 +636,12 @@ func test_achievements_pop_up_and_get_listed() -> void:
 	await run(0.1)
 	press(KEY_ESCAPE)
 	main._options.quit.emit()
-	check(main._menu.visible and main._list_button.text == "Achievements 3/12", main._list_button.text)
+	check(main._menu.visible and main._list_button.text == "Achievements 3/13", main._list_button.text)
 	main._list_button.pressed.emit()
 	check(main._list.visible and not main._menu.visible)
 	var lines: Array = main._list_grid.get_children().map(
 		func(entry: Node) -> String: return "%s: %s" % [entry.get_child(0).text, entry.get_child(1).text])
-	check(lines.size() == 12 and "Bath Bomb: Gave the toaster a bath." in lines and "Good Enough: Not yet." in lines, lines)
+	check(lines.size() == 13 and "Bath Bomb: Gave the toaster a bath." in lines and "Good Enough: Not yet." in lines, lines)
 	press(KEY_ESCAPE)
 	check(main._menu.visible and not main._list.visible)
 	main.free()

@@ -52,6 +52,8 @@ var clutter: Array[Prop] = []
 var radio: Prop
 var cat: Cat
 var foam: Foam
+## In the sink, riding on the water.
+var suds: Foam
 var water_depth := Kitchen.SHALLOW
 var overflow: Node3D
 ## Seconds the sink has spent overflowing. Turning it off doesn't dry the floor.
@@ -204,6 +206,9 @@ func _physics_process(dt: float) -> void:
 	_update_cat(dt)
 	if foam:
 		foam.update(dt)
+	if suds:
+		suds.update(dt)
+		suds.position.y = Kitchen.SINK_FLOOR.y + water_depth
 
 	match phase:
 		Phase.PLAYING:
@@ -213,6 +218,7 @@ func _physics_process(dt: float) -> void:
 			_leak(dt)
 			_run_water(dt)
 			_fry_toasters()
+			_soap_sink()
 			_run_disposal(dt)
 		Phase.CLOSING:
 			_set_rack(1 - _phase_time / CLOSING_TIME)
@@ -760,12 +766,28 @@ func _float_dishes(dt: float) -> void:
 			prop.linear_velocity += (Vector3(0, 20 + depth * 12, 0) - prop.linear_velocity * 3) * dt
 
 
-func _fry_toasters() -> void:
-	var surface := Kitchen.SINK_FLOOR.y + water_depth
+func _is_in_water(prop: Prop) -> bool:
+	return prop != _held and _is_in_sink(prop) and prop.world_bounds().position.y < Kitchen.SINK_FLOOR.y + water_depth
+
+
+## Doesn't clean anything, or nobody would need the dishwasher.
+func _soap_sink() -> void:
+	if suds:
+		return
 	for prop in clutter:
-		if prop.clutter.name not in ["toaster", "radio"] or prop.is_fried or prop == _held or not _is_in_sink(prop):
-			continue
-		if prop.world_bounds().position.y >= surface:
+		if prop.clutter.name == "dish soap" and _is_in_water(prop):
+			suds = Foam.in_sink(prop.position)
+			suds.position = Vector3(Kitchen.SINK_FLOOR.x, Kitchen.SINK_FLOOR.y + water_depth, Kitchen.SINK_FLOOR.z)
+			add_child(suds)
+			_deeds[Deed.SOAPED_SINK] = true
+			sounded.emit("drip")
+			_say("Suds! Now you could just wash them by hand.", 4)
+			return
+
+
+func _fry_toasters() -> void:
+	for prop in clutter:
+		if prop.clutter.name not in ["toaster", "radio"] or prop.is_fried or not _is_in_water(prop):
 			continue
 		prop.is_fried = true
 		if prop == radio:
@@ -1039,7 +1061,7 @@ func _wash_clutter() -> void:
 			"plant":
 				_deeds[Deed.WASHED_PLANT] = true
 			"dish soap":
-				foam = Foam.new()
+				foam = Foam.on_floor()
 				foam.position = Vector3(Kitchen.RACK_HOME.x, 0, -3)
 				add_child(foam)
 				_deeds[Deed.FOAMED] = true

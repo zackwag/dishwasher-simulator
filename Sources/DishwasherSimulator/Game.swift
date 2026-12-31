@@ -193,6 +193,8 @@ final class Game {
     /// Clutter that went through the wash.
     private var washed: [Junk] = []
     private(set) var foam: Foam?
+    /// In the sink, riding on the water.
+    private(set) var suds: Foam?
     /// Seconds of disposal left to run, and until its next bite.
     private var grinding: Float = 0
     private var untilBite: Float = 0
@@ -325,6 +327,8 @@ final class Game {
 
         updateCat(dt)
         foam?.update(dt)
+        suds?.update(dt)
+        suds?.entity.position.y = Kitchen.sinkFloor.y + waterDepth
 
         switch state.phase {
         case .playing:
@@ -334,6 +338,7 @@ final class Game {
             leak(dt)
             runWater(dt)
             fryToasters()
+            soapSink()
             runDisposal(dt)
         case .closing:
             setRack(open: 1 - phaseTime / Self.closingTime)
@@ -1078,12 +1083,26 @@ final class Game {
         }
     }
 
+    private func isInWater(_ item: Junk) -> Bool {
+        let bottom = item.entity.position.y + item.bounds(item.entity.orientation).min.y
+        return held?.item !== item && isInSink(item) && bottom < Kitchen.sinkFloor.y + waterDepth
+    }
+
+    /// Doesn't clean anything, or nobody would need the dishwasher.
+    private func soapSink() {
+        guard suds == nil, let soap = junk.first(where: { $0.kind == .soap && isInWater($0) }) else {
+            return
+        }
+        let foam = Foam(inSinkFrom: soap.entity.position)
+        kitchen.root.addChild(foam.entity)
+        suds = foam
+        deeds.insert(.soapedSink)
+        onSound("drip")
+        say("Suds! Now you could just wash them by hand.", for: 4)
+    }
+
     private func fryToasters() {
-        let surface = Kitchen.sinkFloor.y + waterDepth
-        for item in junk where (item.kind == .toaster || item.kind == .radio) && !item.isFried && held?.item !== item && isInSink(item) {
-            guard item.entity.position.y + item.bounds(item.entity.orientation).min.y < surface else {
-                continue
-            }
+        for item in junk where (item.kind == .toaster || item.kind == .radio) && !item.isFried && isInWater(item) {
             item.isFried = true
             if item === radio {
                 let wasPlaying = isRadioOn && !state.isRadioDead

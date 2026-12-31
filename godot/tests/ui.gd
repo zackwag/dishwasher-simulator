@@ -357,7 +357,7 @@ func test_achievements_pop_up_and_are_listed() -> void:
 	await run(0.5)
 	check("Achievement: Bath Bomb" in words(), words())
 	await quit_round()
-	await click(button("Achievements 1/12"))
+	await click(button("Achievements 1/13"))
 	check(Achievement.HOW[Achievement.BATH_BOMB] in words(), words())
 	check("Full Set" in words() and not Achievement.HOW[Achievement.FULL_SET] in words())
 	await click(button("Back"))
