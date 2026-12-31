@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.14.0...windows-v0.15.0) (2026-12-31)
+
+
+### Features
+
+* play the game in a browser ([#70](https://github.com/zackwag/dishwasher-simulator/issues/70)) ([c2b497c](https://github.com/zackwag/dishwasher-simulator/commit/c2b497c149da68f9bde5e76f72d2675bbf9caaaa))
+
 ## [0.14.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.13.0...windows-v0.14.0) (2026-12-31)
 
 
