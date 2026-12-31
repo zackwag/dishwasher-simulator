@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.18.0...mac-v0.19.0) (2026-12-31)
+
+
+### Features
+
+* let the hand pick up the cat, and regret the sink ([#68](https://github.com/zackwag/dishwasher-simulator/issues/68)) ([304d030](https://github.com/zackwag/dishwasher-simulator/commit/304d030d21b144edf8965d40ee323456b798f7c8))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.19.0 ([#80](https://github.com/zackwag/dishwasher-simulator/issues/80)) ([f57a935](https://github.com/zackwag/dishwasher-simulator/commit/f57a935533393c3a6df526504d19f79667829b53))
+
 ## [0.18.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.17.0...mac-v0.18.0) (2026-12-31)
 
 
