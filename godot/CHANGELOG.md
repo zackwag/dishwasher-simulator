@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.18.0...windows-v0.19.0) (2026-12-31)
+
+
+### Features
+
+* let the hand pick up the cat, and regret the sink ([#68](https://github.com/zackwag/dishwasher-simulator/issues/68)) ([304d030](https://github.com/zackwag/dishwasher-simulator/commit/304d030d21b144edf8965d40ee323456b798f7c8))
+
 ## [0.18.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.17.0...windows-v0.18.0) (2026-12-31)
 
 
