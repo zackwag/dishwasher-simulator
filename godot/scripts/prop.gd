@@ -17,6 +17,8 @@ var was_hit := false
 ## Seconds spent on the floor, or negative if it hasn't touched it.
 var floor_time := -1.0
 var is_fried := false
+## Pushed by the cat, and not picked up since.
+var is_cats_fault := false
 ## The radio's, lit while it plays.
 var power_light: MeshInstance3D
 var _gunk := Node3D.new()

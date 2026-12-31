@@ -71,6 +71,8 @@ final class Game {
     private final class Junk: Prop {
         let kind: Clutter
         var isFried = false
+        /// Pushed by the cat, and not picked up since.
+        var isCatsFault = false
 
         init(_ kind: Clutter, _ entity: ModelEntity) {
             self.kind = kind
@@ -190,8 +192,10 @@ final class Game {
     var isOverflowing: Bool { overflow != nil }
     private var darkTime: Float = 0
     private var deeds: Set<Deed> = [] {
-        didSet { state.earned.formUnion(deeds.compactMap(Achievement.init)) }
+        didSet { state.earned.formUnion(deeds.subtracting(catsDeeds).compactMap(Achievement.init)) }
     }
+    /// Your roommate still blames you for these, but they earn nothing.
+    private var catsDeeds: Set<Deed> = []
     /// Clutter that went through the wash.
     private var washed: [Junk] = []
     private(set) var foam: Foam?
@@ -533,9 +537,16 @@ final class Game {
         say("The radio is dead. Enjoy the quiet.")
     }
 
-    private func killRadio() {
+    private func killRadio(isCatsFault: Bool = false) {
         state.isRadioDead = true
-        deeds.insert(.killedRadio)
+        commit(.killedRadio, isCatsFault: isCatsFault)
+    }
+
+    private func commit(_ deed: Deed, isCatsFault: Bool) {
+        if isCatsFault, !deeds.contains(deed) {
+            catsDeeds.insert(deed)
+        }
+        deeds.insert(deed)
     }
 
     private var railPoint: simd_float3 {
@@ -655,6 +666,7 @@ final class Game {
         )
         reaching = nil
         item.floorTime = nil
+        (item as? Junk)?.isCatsFault = false
         onSound("Pop")
     }
 
@@ -717,7 +729,7 @@ final class Game {
             if item.kind == .plant {
                 deeds.insert(.smashedPlant)
             } else if item === radio {
-                killRadio()
+                killRadio(isCatsFault: item.isCatsFault)
             }
             if let color = item.kind.debris {
                 item.entity.removeFromParent()
@@ -1061,6 +1073,10 @@ final class Game {
                 cat.become(.jumpingIn)
             }
         case .swatting:
+            // Including whatever its victim bumps into.
+            for item in junk where isOnCounter(item) && length(velocity(of: item)) > 0.5 {
+                item.isCatsFault = true
+            }
             guard let target = victim, isOnCounter(target), cat.moodTime < 4 else {
                 victim = nil
                 cat.grudges -= 1
@@ -1223,7 +1239,7 @@ final class Game {
         let foam = Foam(inSinkFrom: soap.entity.position)
         kitchen.root.addChild(foam.entity)
         suds = foam
-        deeds.insert(.soapedSink)
+        commit(.soapedSink, isCatsFault: soap.isCatsFault)
         onSound("drip")
         say("Suds! Now you could just wash them by hand.", for: 4)
     }
@@ -1233,7 +1249,7 @@ final class Game {
             item.isFried = true
             if item === radio {
                 let wasPlaying = isRadioOn && !state.isRadioDead
-                killRadio()
+                killRadio(isCatsFault: item.isCatsFault)
                 if !wasPlaying {
                     continue
                 }
@@ -1247,7 +1263,7 @@ final class Game {
             }
             darkTime = 2.5
             if item !== radio {
-                deeds.insert(.zapped)
+                commit(.zapped, isCatsFault: item.isCatsFault)
             }
             onSound("zap")
             onSound("gasp")

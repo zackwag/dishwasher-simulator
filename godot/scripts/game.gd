@@ -118,6 +118,8 @@ var _spray: Node3D
 var _dark_time := 0.0
 ## A set of `Deed`s.
 var _deeds := {}
+## Your roommate still blames you for these, but they earn nothing.
+var _cats_deeds := {}
 ## Clutter that went through the wash.
 var _washed: Array[Prop] = []
 ## Seconds of disposal left to run, and until its next bite.
@@ -262,7 +264,7 @@ func _physics_process(dt: float) -> void:
 	for prop in dishes + clutter + _falling:
 		prop.last_velocity = prop.linear_velocity
 	for deed: int in Achievement.BY_DEED:
-		if _deeds.has(deed):
+		if _deeds.has(deed) and not _cats_deeds.has(deed):
 			_earn(Achievement.BY_DEED[deed])
 
 
@@ -404,9 +406,15 @@ func mourn_radio() -> void:
 	_say("The radio is dead. Enjoy the quiet.")
 
 
-func _kill_radio() -> void:
+func _kill_radio(is_cats_fault := false) -> void:
 	is_radio_dead = true
-	_deeds[Deed.KILLED_RADIO] = true
+	_commit(Deed.KILLED_RADIO, is_cats_fault)
+
+
+func _commit(deed: int, is_cats_fault: bool) -> void:
+	if is_cats_fault and not _deeds.has(deed):
+		_cats_deeds[deed] = true
+	_deeds[deed] = true
 
 
 ## The rack's front edge, unless something is in the way.
@@ -525,6 +533,7 @@ func _grab(prop: Prop, grip: Vector3) -> void:
 	_held_grip = grip
 	_reaching = null
 	prop.floor_time = -1
+	prop.is_cats_fault = false
 	sounded.emit("pop")
 
 
@@ -580,7 +589,7 @@ func _drop_clutter() -> void:
 		if prop.clutter.name == "plant":
 			_deeds[Deed.SMASHED_PLANT] = true
 		elif prop == radio:
-			_kill_radio()
+			_kill_radio(prop.is_cats_fault)
 		if prop.clutter.debris.a > 0:
 			_scatter_debris(prop.position, Shapes.plain(prop.clutter.debris, 0.5))
 			_remove(prop)
@@ -808,7 +817,7 @@ func _soap_sink() -> void:
 			suds = Foam.in_sink(prop.position)
 			suds.position = Vector3(Kitchen.SINK_FLOOR.x, Kitchen.SINK_FLOOR.y + water_depth, Kitchen.SINK_FLOOR.z)
 			add_child(suds)
-			_deeds[Deed.SOAPED_SINK] = true
+			_commit(Deed.SOAPED_SINK, prop.is_cats_fault)
 			sounded.emit("drip")
 			_say("Suds! Now you could just wash them by hand.", 4)
 			return
@@ -821,7 +830,7 @@ func _fry_toasters() -> void:
 		prop.is_fried = true
 		if prop == radio:
 			var was_playing := is_radio_on and not is_radio_dead
-			_kill_radio()
+			_kill_radio(prop.is_cats_fault)
 			if not was_playing:
 				continue
 		prop.char_black()
@@ -832,7 +841,7 @@ func _fry_toasters() -> void:
 				dish.linear_velocity = Vector3(randf_range(-1.5, 1.5), randf_range(4, 7), randf_range(-1, 1))
 		_dark_time = 2.5
 		if prop != radio:
-			_deeds[Deed.ZAPPED] = true
+			_commit(Deed.ZAPPED, prop.is_cats_fault)
 		sounded.emit("zap")
 		sounded.emit("gasp")
 		_say("ZAP! There goes the breaker.")
@@ -1002,6 +1011,10 @@ func _update_cat(dt: float) -> void:
 				_say("The cat wanted you to see that.")
 				cat.become(Cat.Mood.JUMPING_IN)
 		Cat.Mood.SWATTING:
+			# Including whatever its victim bumps into.
+			for prop in clutter:
+				if _is_on_counter(prop) and prop.linear_velocity.length() > 0.5:
+					prop.is_cats_fault = true
 			if not _is_on_counter(_victim) or cat.mood_time >= 4:
 				_victim = null
 				cat.grudges -= 1

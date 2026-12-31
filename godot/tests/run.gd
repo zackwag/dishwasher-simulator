@@ -624,6 +624,17 @@ func test_cat_clears_the_counter_then_blocks_the_rack() -> void:
 	check(game.phase == Game.Phase.CLOSING, game.message)
 
 
+func test_cat_gets_no_credit_for_the_radio() -> void:
+	# The radio is the only thing up there to push.
+	await start(0, ["bowl"], 0)
+	game.until_cat = 0
+	for i in 60:
+		await run(0.5)
+		if game.is_radio_dead:
+			break
+	check(game.is_radio_dead and has_earned([]), game.achievements)
+
+
 ## Waits for the cat to settle in the rack.
 func invite_cat() -> void:
 	game.until_cat = 0
