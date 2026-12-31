@@ -67,6 +67,14 @@ func set_night(is_night: bool) -> void:
 	environment.ambient_light_color = Color(0.25, 0.4, 0.9)
 	environment.ambient_light_energy = 0.35 if is_night else 1.0
 	environment.ambient_light_sky_contribution = 0.35 if is_night else 1.0
+	# The browser's renderer clips anything brighter than white before it tone maps, so it gets gentler light.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_sun.light_color = Color(0.6, 0.74, 1) if is_night else Color(1, 0.98, 0.95)
+		_sun.light_energy = 0.3 if is_night else 0.6
+		_sun.shadow_opacity = 0.8
+		_sky.energy_multiplier = 0.35 if is_night else 1.1
+		environment.ambient_light_sky_contribution = 0.6 if is_night else 1.0
+		environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 
 
 ## Swaps the floor for one with a hole in it.

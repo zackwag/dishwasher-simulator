@@ -13,7 +13,7 @@ Or `swift run` during development, and `swift test` for the rules, a headless bo
 
 ## Godot version
 
-`godot/` is a rebuild of the game in [Godot](https://godotengine.org) 4.8 that also runs on Windows and Linux. With Godot and its export templates installed:
+`godot/` is a rebuild of the game in [Godot](https://godotengine.org) 4.8 that also runs on Windows, Linux and in a [browser](https://www.zackwag.com/dishwasher-simulator/). With Godot and its export templates installed:
 
 ```shell
 godot --path godot
@@ -21,13 +21,15 @@ godot --headless --path godot --script tests/unit.gd
 godot --headless --path godot --fixed-fps 60 --script tests/run.gd
 godot --headless --path godot --fixed-fps 60 --script tests/ui.gd
 godot --audio-driver Dummy --position 3000,3000 --path godot --fixed-fps 60 --script tests/render.gd
-mkdir -p godot/export
+mkdir -p godot/export/web
 godot --headless --path godot --export-release Windows
 godot --headless --path godot --export-release Linux
 godot --headless --path godot --export-release macOS
+godot --headless --path godot --export-release Web
+godot/pack-web.py godot/export/web "godot/export/Dishwasher Simulator.html"
 ```
 
-Exports land in `godot/export/`. `tests/render.gd` checks real frames, so it needs a graphics device and opens a window off screen.
+Exports land in `godot/export/`. `pack-web.py` folds the web export into one HTML file that plays from a double-click. `tests/render.gd` checks real frames, so it needs a graphics device and opens a window off screen.
 
 ## Releases
 
@@ -35,6 +37,8 @@ Mac and Windows [releases](https://github.com/zackwag/dishwasher-simulator/relea
 
 - `mac-v*` has the Swift version, signed and notarized, for Apple silicon and Intel.
 - `windows-v*` has the Godot version, for Windows and 64-bit Intel or AMD Linux. It isn't signed, so Windows warns before opening it. On Linux, unpack the `.tar.gz` and run the file inside.
+
+Each `windows-v*` release also has the web version as one HTML file, and publishes it to GitHub Pages. That needs Pages turned on, with GitHub Actions as its source.
 
 Mac releases need these repository secrets: `CERTIFICATE_P12` (a Developer ID Application certificate and its key, exported as `.p12` and base64-encoded), `CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_PASSWORD` and `TEAM_ID`. To check them, run the `Mac app` workflow without a tag.
 

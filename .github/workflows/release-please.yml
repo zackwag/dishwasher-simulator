@@ -44,7 +44,7 @@ jobs:
     secrets: inherit
 
   windows:
-    name: Windows and Linux apps
+    name: Windows, Linux and web apps
     needs: release-please
     if: ${{ needs.release-please.outputs.windows_created == 'true' }}
     permissions:
@@ -52,7 +52,7 @@ jobs:
     uses: ./.github/workflows/godot.yml
 
   attach-windows:
-    name: Attach the Windows and Linux apps
+    name: Attach the Windows, Linux and web apps
     needs: [release-please, windows]
     # Still runs when a build fails, so a broken Linux build can't hold back Windows.
     if: ${{ !cancelled() && needs.release-please.outputs.windows_created == 'true' }}
@@ -69,3 +69,37 @@ jobs:
         run: |
           mv "Dishwasher Simulator.exe" Dishwasher-Simulator-Windows.exe
           gh release upload "$TAG" Dishwasher-Simulator-* --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Release files always download, so this is where the web version opens with a click.
+  play:
+    name: Publish the web version
+    needs: [release-please, windows]
+    if: ${{ !cancelled() && needs.release-please.outputs.windows_created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Dishwasher Simulator for Web
+          path: site
+      - run: mv site/Dishwasher-Simulator-Web.html site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: pages
+      - name: Link to it from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.windows_tag }}
+          URL: ${{ steps.pages.outputs.page_url }}
+        run: |
+          notes=$(gh release view "$TAG" --json body --jq .body)
+          printf '[Play it in your browser](%s)\n\n%s\n' "$URL" "$notes" | gh release edit "$TAG" --notes-file -
