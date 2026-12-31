@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.16.0...mac-v0.17.0) (2026-12-31)
+
+
+### Features
+
+* add a cast iron pan that shouldn't be washed ([#66](https://github.com/zackwag/dishwasher-simulator/issues/66)) ([2e95c11](https://github.com/zackwag/dishwasher-simulator/commit/2e95c11ef53fe5cdeb348afc83641b31c4cc1c51))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.17.0 ([#76](https://github.com/zackwag/dishwasher-simulator/issues/76)) ([60e230d](https://github.com/zackwag/dishwasher-simulator/commit/60e230dcf87581d503b4626c749fd89a04b71bb1))
+
 ## [0.16.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.15.0...mac-v0.16.0) (2026-12-31)
 
 
