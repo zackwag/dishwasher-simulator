@@ -7,7 +7,7 @@ The game exists twice, and both versions are meant to play the same:
 | Swift and RealityKit, for Macs | `Sources/`, `Tests/` | `swift test` | `mac-v*` |
 | Godot 4.8, for Windows and Linux | `godot/` | the four commands below | `windows-v*` |
 
-Change the rules, the levels or anything a player would notice in both, along with both sets of tests. The [README](README.md) has the commands to run and export each version, and the rules of the game.
+Change the rules, the levels or anything a player would notice in both, along with both sets of tests. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands to run and export each version, and the [README](README.md) has the rules of the game.
 
 ## Layout
 
@@ -45,7 +45,7 @@ godot --audio-driver Dummy --position 3000,3000 --path godot --fixed-fps 60 --sc
 - Always put braces around `if` bodies in Swift.
 - Comment only what the code can't show, in a line.
 - No dependencies beyond Apple's frameworks and Godot itself.
-- Bundled music, sounds, textures and photos have to be CC0. Credit them in the README.
+- Bundled music, sounds, textures and photos have to be CC0. Credit them in [CREDITS.md](CREDITS.md).
 - GitHub's Mac runner has an older Swift compiler than current Xcode, which gives up on long `simd` expressions. Split them up and spell out their types.
 
 ## Pull requests
