@@ -393,7 +393,6 @@ final class Game {
             state.earned.insert(.goodEnough)
         }
         state.note = Deed.note(for: deeds, isSpotless: isSpotless)
-        onSound(isSpotless ? "applause" : "gasp")
         for item in sparkling {
             show(Effects.sparkle(), at: item.entity.position(relativeTo: nil), for: 3)
         }

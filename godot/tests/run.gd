@@ -133,7 +133,7 @@ func test_closing_with_dishes_left_out() -> void:
 	check(game.penalty == 2 * Scoring.LEFT_OUT_PENALTY, game.penalty)
 	check(game.points() == Scoring.Score.new(1, 3, game.total(), Level.ALL[0]).points(), game.points())
 	check(game.dishes.slice(1).all(func(prop: Prop) -> bool: return prop.position.y > Kitchen.SINK_FLOOR.y), "off the door")
-	check(game.note == Deed.COMPLAINTS[Deed.LEFT_SOME_OUT] and "applause" not in sounds, game.note)
+	check(game.note == Deed.COMPLAINTS[Deed.LEFT_SOME_OUT] and not (game.score and game.score.is_spotless()), game.note)
 
 
 func test_warns_again_when_the_number_left_out_changes() -> void:
@@ -354,7 +354,7 @@ func test_untouched_overflow_brings_down_the_floor() -> void:
 	await run(4)
 	check(game.phase == Game.Phase.DONE and game.is_lost and game.penalty == penalty, game.message)
 	check(not game.is_bursting and game.overflow == null)
-	check(game.note == Deed.COMPLAINTS[Deed.COLLAPSED] and "applause" not in sounds, game.note)
+	check(game.note == Deed.COMPLAINTS[Deed.COLLAPSED] and not (game.score and game.score.is_spotless()), game.note)
 	check(not game.beats(INF), "a lost round is never a best time")
 	check(game.is_radio_dead, "the radio fell too")
 	check(has_earned([Achievement.OPEN_CONCEPT]), "falling isn't unplugging")

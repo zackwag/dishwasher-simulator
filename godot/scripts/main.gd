@@ -27,6 +27,12 @@ var _penalty_label := _label("", 18, true)
 var _message_label := _label("", 28, true)
 var _help_label := _label("Hold click to grab   A/D roll   W/S tilt   Push the rack to close   M play/pause   N/B skip song   L dark mode   R restart   Esc pause", 16)
 var _results := HBoxContainer.new()
+## Goes through the dishes one at a time, before the results.
+var _reveal := PanelContainer.new()
+var _cheer_label := _centered(_label("", 40, true))
+var _line_label := _centered(_label("", 18))
+var _tally_label := _centered(_label("", 26, true))
+var _reveal_tween: Tween
 var _popup := PanelContainer.new()
 var _popup_label := _label("", 18, true)
 ## Achievements waiting to pop up, one at a time.
@@ -83,6 +89,9 @@ func _end_round() -> void:
 	_jukebox.set_water(0)
 	_jukebox.is_radio_dead = false
 	_results.hide()
+	_reveal.hide()
+	if _reveal_tween:
+		_reveal_tween.kill()
 	if _blackout_fade:
 		_blackout_fade.kill()
 	_blackout.modulate.a = 0
@@ -213,6 +222,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			_options.back()
 		return
+	if _reveal.visible:
+		var is_click: bool = event is InputEventMouseButton and event.pressed
+		if is_click or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+			_end_reveal()
+			return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _game:
 		_game.is_gripping = event.pressed
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -287,7 +301,44 @@ func _show_results() -> void:
 	sticky.add_child(text)
 	_results.add_child(sticky)
 	_help_label.hide()
+	# There's nothing to grade without a floor.
+	if _game.is_lost:
+		_end_reveal()
+	else:
+		_start_reveal()
+
+
+func _start_reveal() -> void:
+	_reveal_tween = create_tween()
+	var clean := 0
+	for line in _game.results:
+		var is_clean := line.ends_with(": " + Scoring.CLEAN)
+		clean += int(is_clean)
+		_reveal_tween.tween_callback(_show_dish.bind(line, is_clean, clean))
+		_reveal_tween.tween_method(_pop_cheer, 0.4, 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_reveal_tween.tween_interval(0.6)
+	_reveal_tween.tween_callback(_end_reveal)
+	_reveal.show()
+
+
+func _show_dish(line: String, is_clean: bool, clean: int) -> void:
+	_cheer_label.text = Cheer.options(line).pick_random()
+	_line_label.text = "" if _cheer_label.text == line else line
+	_tally_label.text = "%d points" % (clean * Scoring.Score.PER_DISH * _game.level.multiplier)
+	_jukebox.play("pop" if is_clean else "thud")
+
+
+func _pop_cheer(size: float) -> void:
+	_cheer_label.pivot_offset = _cheer_label.size / 2
+	_cheer_label.scale = Vector2(size, size)
+
+
+func _end_reveal() -> void:
+	if _reveal_tween:
+		_reveal_tween.kill()
+	_reveal.hide()
 	_results.show()
+	_jukebox.play("applause" if _game.score and _game.score.is_spotless() else "gasp")
 
 
 func _build_hud(layer: CanvasLayer) -> void:
@@ -314,6 +365,14 @@ func _build_hud(layer: CanvasLayer) -> void:
 	_pin(_help_label, Control.PRESET_CENTER_BOTTOM)
 	_results.add_theme_constant_override("separation", 32)
 	_pin(_results, Control.PRESET_CENTER)
+	_reveal.add_theme_stylebox_override("panel", _card(Color(1, 1, 1, 0.94), 16, 28))
+	var words := VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for line: Label in [_cheer_label, _line_label, _tally_label, _centered(_label("Click to skip", 15))]:
+		words.add_child(line)
+	_reveal.add_child(words)
+	_reveal.hide()
+	_pin(_reveal, Control.PRESET_CENTER)
 	var paper := _card(Color(1, 0.92, 0.45), 8, 6)
 	paper.content_margin_left = 16
 	paper.content_margin_right = 16

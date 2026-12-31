@@ -16,7 +16,7 @@ The Swift version keeps the rules in `Sources/DishwasherCore` (dishes, levels, s
 | What | Swift | Godot |
 | --- | --- | --- |
 | The round: physics, hand, clutter, phases | `Game.swift` | `game.gd` |
-| Screens, keys and records | `App.swift` | `main.gd`, `settings.gd` |
+| Screens, keys and records | `App.swift`, `Options.swift`, `Reveal.swift` | `main.gd`, `options.gd`, `cheer.gd`, `settings.gd` |
 | The room, sink and rack | `Kitchen.swift` | `kitchen.gd` |
 | Sounds and songs | `Music.swift` | `jukebox.gd` |
 | The roommate's note | `Note.swift` | `deed.gd` |

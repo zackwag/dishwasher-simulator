@@ -4,6 +4,15 @@ import simd
 import XCTest
 
 final class RulesTests: XCTestCase {
+    func testCheers() {
+        XCTAssert(cheers(for: "Sheet Pan: Clean").contains("Yay! Clean sheet pan!"))
+        XCTAssert(cheers(for: "Pot: Still dirty: stacked against another dish").contains("Aww, dirty pot."))
+        XCTAssert(cheers(for: "Mug: Still dirty: left out").contains("You forgot the mug!"))
+        XCTAssert(cheers(for: "Broken: 1").contains("Rest in pieces, 1 dish."))
+        XCTAssert(cheers(for: "Broken: 3").contains("3 dishes down the drain."))
+        XCTAssertEqual(cheers(for: "Plant: Hydrated. Traumatized."), ["Plant: Hydrated. Traumatized."])
+    }
+
     private let onEdge = simd_quatf(angle: .pi / 2, axis: [0, 0, 1])
     private let faceDown = simd_quatf(angle: .pi, axis: [0, 0, 1])
 

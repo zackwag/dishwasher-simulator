@@ -210,7 +210,7 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.score, Score(clean: 1, of: 3, time: game.state.total, level: .new))
         XCTAssertTrue(game.dishes[1...].allSatisfy { $0.entity.position.y > Kitchen.sinkFloor.y }, "off the door")
         XCTAssertEqual(game.state.note, Deed.leftSomeOut.complaint)
-        XCTAssertFalse(sounds.contains("applause"))
+        XCTAssertNotEqual(game.state.score?.isSpotless, true)
     }
 
     func testWarnsAgainWhenTheNumberLeftOutChanges() throws {
@@ -471,7 +471,7 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.note, Deed.collapsed.complaint)
         XCTAssertTrue(game.state.isRadioDead, "the radio fell too")
         XCTAssertEqual(game.state.earned, [.openConcept], "falling isn't unplugging")
-        XCTAssertFalse(sounds.contains("applause"))
+        XCTAssertNotEqual(game.state.score?.isSpotless, true)
         XCTAssertFalse(game.state.beats(.infinity), "a lost round is never a best time")
         XCTAssertEqual(game.state.points, 0)
         XCTAssertTrue(game.collapse.hasSettled, "everything fell")
