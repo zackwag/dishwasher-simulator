@@ -141,11 +141,11 @@ final class RulesTests: XCTestCase {
     func testTheLastAchievementCompletesTheSet() {
         borrowDefaults(["achievements"]) {
             let others = Achievement.allCases.filter { $0 != .fullSet }
-            XCTAssertEqual(others.count, 11)
+            XCTAssertEqual(others.count, 12)
             for achievement in others.dropLast() {
                 XCTAssertEqual(Achievement.earn([achievement]), [achievement])
             }
-            XCTAssertEqual(Achievement.earn([.greekWedding]), [.greekWedding, .fullSet])
+            XCTAssertEqual(Achievement.earn([.fashionedWay]), [.fashionedWay, .fullSet])
             XCTAssertEqual(Achievement.earn(Set(others)), [])
         }
     }

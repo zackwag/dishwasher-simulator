@@ -587,6 +587,27 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.earned, [.bubbleTrouble, .didTheDishes, .speedCycle])
     }
 
+    func testDishSoapInTheSinkOnlyMakesSuds() throws {
+        try start(.new, [.bowl], clutterCount: 7)
+        let soap = try XCTUnwrap(game.clutter.first { $0.kind == .soap }).entity
+        XCTAssertNil(game.suds)
+        teleport(soap, to: Kitchen.sinkFloor + [2, 1.2, 1])
+        try run(1.5)
+        let suds = try XCTUnwrap(game.suds)
+        XCTAssert(game.state.message.contains("Suds"), game.state.message)
+        XCTAssertEqual(game.state.earned, [.fashionedWay])
+        XCTAssertEqual(game.state.penalty, 0)
+        XCTAssertNil(game.foam, "that's for the dishwasher")
+
+        point(at: Kitchen.faucet + [0, 1, 0.4])
+        try grip(true)
+        try grip(false)
+        try run(5)
+        XCTAssert(game.suds === suds, "once is enough")
+        XCTAssertGreaterThan(game.waterDepth, Kitchen.shallow + 0.2)
+        XCTAssertEqual(suds.entity.position.y, Kitchen.sinkFloor.y + game.waterDepth, accuracy: 0.01)
+    }
+
     func testBrokenDishesCountAgainstTheScore() throws {
         try start(.rental, [.bowl, .glass])
         setInRack(game.dishes[0], x: -1.5)

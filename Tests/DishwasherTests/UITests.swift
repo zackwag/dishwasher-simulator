@@ -432,7 +432,7 @@ final class UITests: XCTestCase {
         try run(0.5)
         try wait("the pop-up") { shows("Achievement: Bath Bomb") }
         try quit()
-        try wait("the count") { shows("Achievements 1/12") }
+        try wait("the count") { shows("Achievements 1/13") }
         try press("Achievements")
         try wait("the list") { shows(Achievement.bathBomb.how) }
         XCTAssert(shows(Achievement.fullSet.rawValue) && !shows(Achievement.fullSet.how))

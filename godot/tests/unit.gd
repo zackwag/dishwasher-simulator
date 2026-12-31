@@ -134,7 +134,7 @@ func test_roommate_notes() -> void:
 
 
 func test_notes_stop_at_the_two_worst_deeds() -> void:
-	check(Deed.COMPLAINTS.size() == Deed.BLAMED_CAT + 1, "one complaint per deed")
+	check(Deed.COMPLAINTS.size() == Deed.SOAPED_SINK + 1, "one complaint per deed")
 	check(Deed.note({Deed.BLAMED_CAT: true}, true) == Deed.COMPLAINTS[Deed.BLAMED_CAT])
 	var everything := {}
 	for deed in range(Deed.COMPLAINTS.size() - 1, -1, -1):
@@ -405,11 +405,20 @@ func test_achievements_are_earned_once() -> void:
 
 func test_the_last_achievement_completes_the_set() -> void:
 	relaunch_with("")
-	check(Achievement.NAMES.size() == 12 and Achievement.HOW.size() == 12 and Achievement.FULL_SET == 11)
-	for i in 10:
+	check(Achievement.NAMES.size() == Achievement.HOW.size() and Achievement.FULL_SET == Achievement.NAMES.size() - 1)
+	var last := Achievement.FULL_SET - 1
+	for i in last:
 		check(Achievement.earn(i) == [Achievement.NAMES[i]], Achievement.NAMES[i])
-	check(Achievement.earn(Achievement.GREEK_WEDDING) == ["Greek Wedding", "Full Set"])
-	check(Achievement.earned().size() == 12)
+	check(Achievement.earn(last) == [Achievement.NAMES[last], "Full Set"])
+	check(Achievement.earned().size() == Achievement.NAMES.size())
+
+
+func test_a_full_set_from_a_shorter_list_isnt_earned_twice() -> void:
+	relaunch_with("")
+	var newest := Achievement.FULL_SET - 1
+	Settings.write("achievements", Achievement.NAMES.slice(0, newest) + ["Full Set"])
+	check(Achievement.earn(newest) == [Achievement.NAMES[newest]])
+	check(Achievement.earned().size() == Achievement.NAMES.size())
 
 
 # --- Everything else ---

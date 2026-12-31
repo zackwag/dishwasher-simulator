@@ -1,7 +1,7 @@
 class_name Achievement
 ## Each is earned once and saved by name.
 
-enum { DID_THE_DISHES, LIKE_THIS, SPEED_CYCLE, GOOD_ENOUGH, BATH_BOMB, UNPLUGGED, BUBBLE_TROUBLE, FEEDING_TIME, OPEN_CONCEPT, NOT_MY_CAT, GREEK_WEDDING, FULL_SET }
+enum { DID_THE_DISHES, LIKE_THIS, SPEED_CYCLE, GOOD_ENOUGH, BATH_BOMB, UNPLUGGED, BUBBLE_TROUBLE, FEEDING_TIME, OPEN_CONCEPT, NOT_MY_CAT, GREEK_WEDDING, FASHIONED_WAY, FULL_SET }
 
 const NAMES: Array[String] = [
 	"Actually Did the Dishes",
@@ -15,6 +15,7 @@ const NAMES: Array[String] = [
 	"Open Concept",
 	"Not My Cat",
 	"Greek Wedding",
+	"The Good Ol' Fashioned Way",
 	"Full Set",
 ]
 
@@ -31,6 +32,7 @@ const HOW: Array[String] = [
 	"Removed the floor.",
 	"Let the cat finish its nap.",
 	"Broke three dishes in one round.",
+	"Put the dish soap in the sink.",
 	"Everything else on this list.",
 ]
 
@@ -42,6 +44,7 @@ const BY_DEED := {
 	Deed.FED_DISPOSAL: FEEDING_TIME,
 	Deed.COLLAPSED: OPEN_CONCEPT,
 	Deed.BROKE_LOTS: GREEK_WEDDING,
+	Deed.SOAPED_SINK: FASHIONED_WAY,
 }
 
 
@@ -56,7 +59,8 @@ static func earn(achievement: int) -> Array[String]:
 	var fresh: Array[String] = []
 	if NAMES[achievement] not in saved:
 		fresh.append(NAMES[achievement])
-		if saved.size() + 2 == NAMES.size():
+		# Anyone who finished an earlier, shorter list already has it.
+		if NAMES[FULL_SET] not in saved and saved.size() + 2 == NAMES.size():
 			fresh.append(NAMES[FULL_SET])
 		Settings.write("achievements", saved + fresh)
 	return fresh
