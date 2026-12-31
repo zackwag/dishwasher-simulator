@@ -52,6 +52,7 @@ Mac releases need these repository secrets: `CERTIFICATE_P12` (a Developer ID Ap
 | Click the radio | Music on or off |
 | Click the red button | Run the garbage disposal |
 | Click the cat | Shoo |
+| Hold click on the cat | Pick it up, against its wishes |
 | A / D | Roll the wrist |
 | W / S | Tilt the wrist |
 | Grab the rack's front edge and push | Close the dishwasher |
@@ -91,7 +92,7 @@ After the wash, each dish gets its verdict in turn. Click to skip to the results
 
 ## Achievements
 
-There are 15, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
+There are 16, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
 
 ## Bad ideas
 
@@ -104,7 +105,7 @@ There are 15, saved between rounds and listed from the start screen. The ones yo
 - Anything that fits in the rack can be washed. Dish soap counts as anything.
 - Dish soap also works in the sink. It makes suds, not clean dishes.
 - The garbage disposal eats whatever it can reach. That includes you, if you click the drain while it runs.
-- A cat may stop by to push things off the counter and nap in the rack. You can't close the door on it.
+- A cat may stop by to push things off the counter and nap in the rack. You can't close the door on it. You also shouldn't put it in the sink.
 - Your roommate leaves a note about all of it.
 
 ## Dishwashers
