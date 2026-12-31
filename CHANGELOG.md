@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.15.0...mac-v0.16.0) (2026-12-31)
+
+
+### Features
+
+* make suds when the dish soap goes in the sink ([#65](https://github.com/zackwag/dishwasher-simulator/issues/65)) ([160ffd2](https://github.com/zackwag/dishwasher-simulator/commit/160ffd2e3aa7d9bc9d3362bdf7e99e7a1f0cf795))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.16.0 ([#74](https://github.com/zackwag/dishwasher-simulator/issues/74)) ([3a3be9b](https://github.com/zackwag/dishwasher-simulator/commit/3a3be9b007f7a179b4b405fa95d6029c45dcf163))
+
 ## [0.15.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.14.0...mac-v0.15.0) (2026-12-31)
 
 
