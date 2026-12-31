@@ -28,6 +28,18 @@ class Picture extends Control:
 		draw_style_box(paint, Rect2(-18, -4, 37, 32))
 
 
+## Reaches up to the wrist of the hand in the row above.
+class Sleeve extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(64, 26)
+
+	func _draw() -> void:
+		var paint := Main._card(Hand.SHIRTS.values()[Hand.saved_shirt()], 5, 0)
+		paint.border_color = Color(0.09, 0.2, 0.31)
+		paint.set_border_width_all(2)
+		draw_style_box(paint, Rect2(size.x / 2 - 15, size.y - 50, 30, 50))
+
+
 var _is_mid_round := false
 ## The round's own speed, and the saved one when this opened.
 var _round_speed := 0
@@ -40,7 +52,9 @@ var _music := HSlider.new()
 var _speed_picker := OptionButton.new()
 var _side_picker := OptionButton.new()
 var _tone := HSlider.new()
+var _shirt := HSlider.new()
 var _picture := Picture.new()
+var _sleeve := Sleeve.new()
 var _close_button := Main._button("", _close)
 var _restart_button := Main._button("Restart", restarted.emit)
 var _quit_button := Main._button("Quit to Menu", quit.emit)
@@ -60,7 +74,7 @@ func _init(jukebox: Jukebox) -> void:
 		slider.max_value = 1
 		slider.step = 0.01
 		slider.custom_minimum_size.x = 280
-	for slider: HSlider in [_effects, _music, _tone]:
+	for slider: HSlider in [_effects, _music, _tone, _shirt]:
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slider.add_theme_stylebox_override("slider", Main._card(Color(0.78, 0.68, 0.51), 4, 4))
 		for part: String in ["grabber_area", "grabber_area_highlight"]:
@@ -80,16 +94,9 @@ func _init(jukebox: Jukebox) -> void:
 	_side_picker.add_item("Right")
 	_side_picker.add_item("Left")
 	_side_picker.item_selected.connect(func(i: int) -> void: _change_look("left hand", i == 1))
-	_tone.max_value = Hand.TONES.size() - 1
-	_tone.tick_count = Hand.TONES.size()
-	_tone.ticks_on_borders = true
-	_tone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tone.accessibility_name = "Skin tone"
-	_tone.value_changed.connect(func(tone: float) -> void: _change_look("skin tone", int(tone)))
-	var tone_row := HBoxContainer.new()
-	tone_row.add_child(_tone)
-	tone_row.add_child(_picture)
-	for row: Array in [["Effects", _effects], ["Music", _music], ["Hand speed", _speed_picker], ["Hand", _side_picker], ["Skin tone", tone_row]]:
+	var tone_row := _make_look_row(_tone, "Skin tone", Hand.TONES.size(), _picture)
+	var shirt_row := _make_look_row(_shirt, "Shirt color", Hand.SHIRTS.size(), _sleeve)
+	for row: Array in [["Effects", _effects], ["Music", _music], ["Hand speed", _speed_picker], ["Hand", _side_picker], ["Skin tone", tone_row], ["Shirt color", shirt_row]]:
 		rows.add_child(Main._label(row[0], 17))
 		rows.add_child(row[1])
 	_fill_card(_card, [_title, rows], [_close_button, _restart_button, _quit_button])
@@ -98,6 +105,20 @@ func _init(jukebox: Jukebox) -> void:
 	_question_label.custom_minimum_size.x = 400
 	_fill_card(_question, [Main._centered(Main._label("Restart with the new hand speed?", 24, true)), _question_label],
 		[Main._button("Restart", restarted.emit), Main._button("Keep Playing", closed.emit)])
+
+
+## A slider that saves its position under its own name, in lowercase.
+func _make_look_row(slider: HSlider, title: String, count: int, picture: Control) -> HBoxContainer:
+	slider.max_value = count - 1
+	slider.tick_count = count
+	slider.ticks_on_borders = true
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.accessibility_name = title
+	slider.value_changed.connect(func(choice: float) -> void: _change_look(title.to_lower(), int(choice)))
+	var row := HBoxContainer.new()
+	row.add_child(slider)
+	row.add_child(picture)
+	return row
 
 
 func _fill_card(card: PanelContainer, content: Array, actions: Array) -> void:
@@ -123,6 +144,7 @@ func _fill_card(card: PanelContainer, content: Array, actions: Array) -> void:
 func _change_look(key: String, value: Variant) -> void:
 	Settings.write(key, value)
 	_picture.queue_redraw()
+	_sleeve.queue_redraw()
 	look_changed.emit()
 
 
@@ -140,6 +162,7 @@ func open(game: Game) -> void:
 	_speed_picker.selected = _old_speed
 	_side_picker.selected = 1 if Settings.read("left hand", false) else 0
 	_tone.set_value_no_signal(Hand.saved_tone())
+	_shirt.set_value_no_signal(Hand.saved_shirt())
 	_card.show()
 	_question.hide()
 	show()

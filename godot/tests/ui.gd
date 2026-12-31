@@ -313,7 +313,7 @@ func test_a_new_hand_speed_waits_for_the_next_round() -> void:
 
 
 func test_the_hand_changes_right_away() -> void:
-	await launch({"skin tone": 99})
+	await launch({"skin tone": 99, "shirt color": 99})
 	await start(Level.ALL[0])
 	var game := main._game
 	var hand := game._hand
@@ -324,6 +324,10 @@ func test_the_hand_changes_right_away() -> void:
 	await mouse(Vector2(slider.position.x + 2, slider.get_center().y), true)
 	await mouse(Vector2(slider.position.x + 2, slider.get_center().y), false)
 	check(hand._skin.albedo_color == Hand.TONES["Yellow"], hand._skin.albedo_color)
+	slider = main._options._shirt.get_global_rect()
+	await mouse(Vector2(slider.position.x + 2, slider.get_center().y), true)
+	await mouse(Vector2(slider.position.x + 2, slider.get_center().y), false)
+	check(hand._sleeve.albedo_color == Hand.SHIRTS["Red"], hand._sleeve.albedo_color)
 	main._options._side_picker.select(1)
 	main._options._side_picker.item_selected.emit(1)
 	await click(button("Resume"))

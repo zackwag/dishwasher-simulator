@@ -18,6 +18,11 @@ const TONES := {
 	"Yellow": Color("ffcc4d"), "Light": Color("f7dece"), "Medium-light": Color("f3d2a2"),
 	"Medium": Color("d5ab88"), "Medium-dark": Color("af7e57"), "Dark": Color("7c533e"),
 }
+## In the order of their slider.
+const SHIRTS := {
+	"Red": Color("b83333"), "Orange": Color("d9702b"), "Yellow": Color("e0b53a"), "Green": Color("3f8f4f"), "Blue": Color("2f62b0"),
+	"Purple": Color("74459e"), "Pink": Color("e07fa6"), "White": Color("f5f2eb"), "Gray": Color("85888c"), "Black": Color("26262a"),
+}
 const GRIP_OFFSET := Vector3(0, -0.35, -0.3)
 
 var speed := DEFAULT_SPEED
@@ -30,6 +35,7 @@ var _knuckles: Array[Node3D] = []
 var _velocity := Vector3.ZERO
 var _curl := 0.0
 var _skin := Shapes.plain(Color.WHITE, 0.45)
+var _sleeve := Shapes.surface("knit", Color.WHITE, 0, 1, false)
 ## -1 for a right hand, whose thumb is on the left, and 1 for a left one.
 var _side := -1.0
 var _clock := 0.0
@@ -51,7 +57,7 @@ func _init() -> void:
 	bandage = Shapes.add_box(_knuckles[1], Vector3(0.5, 0.5, 0.75), Vector3(0, 0, -0.6), Shapes.plain(Color.WHITE, 0.45), 0.2)
 	bandage.hide()
 
-	_arm = Shapes.add_box(self, Vector3(0.6, 34, 0.6), Vector3.ZERO, Shapes.surface("knit", Color(0.72, 0.2, 0.2), 0, 1, false), 0.3)
+	_arm = Shapes.add_box(self, Vector3(0.6, 34, 0.6), Vector3.ZERO, _sleeve, 0.3)
 	var yellow := Shapes.plain(Color(1, 0.8, 0))
 	yellow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	marker = Shapes.add(self, Shapes.torus(0.35, 0.04), yellow)
@@ -63,10 +69,15 @@ static func saved_tone() -> int:
 	return clampi(Settings.read("skin tone", 0), 0, TONES.size() - 1)
 
 
-## Picks up the player's choice of hand and skin tone.
+static func saved_shirt() -> int:
+	return clampi(Settings.read("shirt color", 0), 0, SHIRTS.size() - 1)
+
+
+## Picks up the player's choice of hand, skin tone and shirt.
 func apply_look() -> void:
 	_side = 1.0 if Settings.read("left hand", false) else -1.0
 	_skin.albedo_color = TONES.values()[saved_tone()]
+	_sleeve.albedo_color = SHIRTS.values()[saved_shirt()]
 	_knuckles[4].position = Vector3(0.5 * _side, 0, 0.15)
 
 

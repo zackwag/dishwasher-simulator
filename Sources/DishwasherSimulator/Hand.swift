@@ -10,7 +10,7 @@ final class Hand {
 
     let speed: HandSpeed
     let palm: ModelEntity
-    let arm = box([0.6, 34, 0.6], .knit, tint: NSColor(red: 0.72, green: 0.2, blue: 0.2, alpha: 1), corner: 0.3)
+    let arm = box([0.6, 34, 0.6], .knit, corner: 0.3)
     let marker = ModelEntity(mesh: torus(radius: 0.35, pipe: 0.04), materials: [UnlitMaterial(color: .systemYellow)])
     private var knuckles: [(entity: Entity, yaw: simd_quatf)] = []
     private var skin: [ModelEntity] = []
@@ -71,6 +71,7 @@ final class Hand {
         knuckles[4].entity.position = [0.5 * side, 0, 0.15]
         knuckles[4].yaw = simd_quatf(angle: -0.8 * side, axis: [0, 1, 0])
         skin.forEach { $0.model?.materials = [material(look.tone.color, roughness: 0.45)] }
+        arm.model?.materials = [material(.knit, tint: look.shirt.color)]
     }
 
     func drive(to target: simd_float3, orientation: simd_quatf, gripping: Bool, isCarrying: Bool, dt: Float) {
