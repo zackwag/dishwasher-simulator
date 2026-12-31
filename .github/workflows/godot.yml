@@ -37,6 +37,13 @@ jobs:
             data: $HOME/.local/share/godot
             game: Dishwasher Simulator.x86_64
             artifact: Dishwasher-Simulator-Linux.tar.gz
+          - name: Web
+            os: ubuntu-latest
+            editor: linux.x86_64
+            console: linux.x86_64
+            template: web_nothreads_release.zip
+            data: $HOME/.local/share/godot
+            artifact: Dishwasher-Simulator-Web.html
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -64,7 +71,9 @@ jobs:
           7z e "$templates" -y "templates/${{ matrix.template }}" templates/version.txt > /dev/null
           rm "$editor" "$templates"
 
+      # The browser runs the same scripts, so testing them once on Linux is enough.
       - name: Test
+        if: matrix.name != 'Web'
         run: |
           godot="engine/Godot_v${GODOT}_${{ matrix.console }}"
           "$godot" --headless --path godot --import
@@ -91,16 +100,27 @@ jobs:
       - name: Export
         run: |
           templates="${{ matrix.data }}/export_templates/${GODOT/-/.}"
-          mkdir -p "$templates" godot/export
+          mkdir -p "$templates" godot/export/web
           cp "engine/${{ matrix.template }}" engine/version.txt "$templates/"
           "engine/Godot_v${GODOT}_${{ matrix.console }}" --headless --path godot --export-release ${{ matrix.name }}
           ls -l godot/export
 
       - name: Start the exported game
+        if: matrix.name != 'Web'
         run: |
           "godot/export/${{ matrix.game }}" --headless --quit-after 300 --log-file "$PWD/game.log"
           cat game.log
           ! grep -E "SCRIPT ERROR|Parse Error|Failed" game.log
+
+      - name: Pack the web game and start it in Chrome
+        if: matrix.name == 'Web'
+        run: |
+          python3 godot/pack-web.py godot/export/web "${{ matrix.artifact }}"
+          # The runner has no GPU. Chrome stays open until it's stopped.
+          timeout 60 google-chrome --headless=new --enable-unsafe-swiftshader --mute-audio --enable-logging=stderr "file://$PWD/${{ matrix.artifact }}" 2> game.log || true
+          grep "CONSOLE" game.log
+          grep -q "OpenGL API" game.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed to (load|create)" game.log
 
       # A tarball, because a plain download loses the executable bit.
       - name: Pack the Linux game
