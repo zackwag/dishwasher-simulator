@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.15.0...windows-v0.16.0) (2026-12-31)
+
+
+### Features
+
+* make suds when the dish soap goes in the sink ([#65](https://github.com/zackwag/dishwasher-simulator/issues/65)) ([160ffd2](https://github.com/zackwag/dishwasher-simulator/commit/160ffd2e3aa7d9bc9d3362bdf7e99e7a1f0cf795))
+
 ## [0.15.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.14.0...windows-v0.15.0) (2026-12-31)
 
 
