@@ -41,7 +41,7 @@ jobs:
           CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
         run: |
           if [ -z "$CERTIFICATE_P12" ]; then
-            echo "::error::Add the signing secrets listed in the README."
+            echo "::error::Add the signing secrets listed in CONTRIBUTING.md."
             exit 1
           fi
           keychain="$RUNNER_TEMP/build.keychain"
