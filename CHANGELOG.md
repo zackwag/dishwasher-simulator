@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.1](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.19.0...mac-v0.19.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* stop crediting you for what the cat knocks over ([#83](https://github.com/zackwag/dishwasher-simulator/issues/83)) ([b78a172](https://github.com/zackwag/dishwasher-simulator/commit/b78a17203ccd3a277e7eb3cf6ed7d9892bb166c8))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.19.1 ([#84](https://github.com/zackwag/dishwasher-simulator/issues/84)) ([91cfafa](https://github.com/zackwag/dishwasher-simulator/commit/91cfafa810b70a9d0973608571d894c0c39440e0))
+
 ## [0.19.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.18.0...mac-v0.19.0) (2026-12-31)
 
 
