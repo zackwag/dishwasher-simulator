@@ -13,7 +13,7 @@ Or `swift run` during development, and `swift test` for the rules, a headless bo
 
 ## Godot version
 
-`godot/` is a rebuild of the game in [Godot](https://godotengine.org) 4.8 that also runs on Windows, Linux and in a [browser](https://zackwag.github.io/dishwasher-simulator/). With Godot and its export templates installed:
+`godot/` is a rebuild of the game in [Godot](https://godotengine.org) 4.8 that also runs on Windows, Linux and in a [browser](https://www.zackwag.com/dishwasher-simulator/). With Godot and its export templates installed:
 
 ```shell
 godot --path godot
