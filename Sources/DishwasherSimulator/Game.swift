@@ -135,7 +135,9 @@ final class Game {
     /// Clicked and on its way to the hand. `grip` is in dish space.
     private var reaching: (item: Prop, grip: simd_float3)?
     private var reachTime: Float = 0
-    /// Hold the radio longer than this to pick it up.
+    /// The mouse went down on the cat. Either a shoo or the start of something worse.
+    private var isOnCat = false
+    /// Hold the radio or the cat longer than this to pick it up.
     private static let tapTime: Float = 0.35
     private var roll: Float = 0
     private var pitch: Float = 0
@@ -444,14 +446,15 @@ final class Game {
             }
             reaching = nil
             isPushing = false
+            letGoOfCat()
         } else if !wasGripping, state.phase == .playing, !isHandCaught {
             if state.isBursting, isFaucetUnderCursor(input) {
                 stopBurst()
                 say("Phew.")
                 onSound("Pop")
-            } else if let cat, isUnderCursor(cat.entity.position + [0, 0.9, 0], input, within: 1), cat.mood != .leaving {
-                say("Shoo!")
-                shooCat()
+            } else if let cat, isUnderCursor(cat.entity.position + [0, 0.9, 0], input, within: 1), cat.isCatchable {
+                isOnCat = true
+                reachTime = 0
             } else if grinding > 0, isUnderCursor(Kitchen.sinkFloor, input, within: 0.6) {
                 caught = Self.caughtTime
                 grinding = max(grinding, caught + 0.1)
@@ -494,15 +497,19 @@ final class Game {
             target = railPoint - Hand.gripOffset
         } else if let held {
             target = carryPosition(held, input, wrist) - wrist.act(held.offset)
+        } else if isOnCat, let cat {
+            // High enough to dangle it over the counter.
+            target = (cat.mood == .held ? cursorPoint(input, atHeight: Kitchen.counterTop) + [0, 2.6, 0] : cat.scruff) - Hand.gripOffset
         } else if let reaching {
             target = reaching.item.entity.convert(position: reaching.grip, to: nil) - Hand.gripOffset
         } else {
             target = cursorHit(input, scene).point - Hand.gripOffset + [0, 1, 0]
         }
         target = simd_clamp(target, [-13, 0.3, -10], [12, 10, 6])
-        hand.drive(to: target, orientation: wrist, gripping: input.gripping, isCarrying: held != nil, dt: dt)
+        hand.drive(to: target, orientation: wrist, gripping: input.gripping, isCarrying: held != nil || cat?.mood == .held, dt: dt)
 
         reachTime += dt
+        carryCat()
         let isTap = reaching?.item === radio && reachTime < Self.tapTime
         if let reaching, !isTap {
             let point = reaching.item.entity.convert(position: reaching.grip, to: nil)
@@ -954,6 +961,60 @@ final class Game {
 
     // MARK: The cat
 
+    private func carryCat() {
+        guard isOnCat, let cat else {
+            return
+        }
+        if cat.mood != .held, cat.isCatchable, reachTime > Self.tapTime, distance(cat.scruff, hand.gripPoint) < 0.6 {
+            victim = nil
+            cat.become(.held)
+            say("The cat did not agree to this.")
+            onSound("meow")
+        }
+        if cat.mood == .held {
+            cat.dangle(from: hand.gripPoint, isLeftHand: hand.look.isLeft)
+        }
+    }
+
+    private func letGoOfCat() {
+        guard isOnCat else {
+            return
+        }
+        isOnCat = false
+        guard let cat, cat.isCatchable else {
+            return
+        }
+        guard cat.mood == .held else {
+            say("Shoo!")
+            shooCat()
+            return
+        }
+        let spot = cat.scruff
+        let offset = spot - Kitchen.sinkFloor
+        let room = Kitchen.sinkSize / 2
+        if abs(offset.x) < room.x, abs(offset.z) < room.y {
+            // Clear of the sides.
+            let edge = room - 0.9
+            cat.landing = Kitchen.sinkFloor + [simd_clamp(offset.x, -edge.x, edge.x), 0, simd_clamp(offset.z, -edge.y, edge.y)]
+        } else if spot.z < Kitchen.counterEdge {
+            cat.landing = [spot.x, Kitchen.counterTop, max(spot.z, -9)]
+        } else {
+            cat.landing = Self.catDoor
+        }
+        cat.become(.landing)
+    }
+
+    private func soak(_ cat: Cat) {
+        show(Effects.spray(), at: cat.entity.position + [0, 0.5, 0], for: 0.6)
+        deeds.insert(.soakedCat)
+        say("What is WRONG with you?", for: 4)
+        onSound("drip")
+        onSound("gasp")
+    }
+
+    /// On the floor beside the open rack, clear of its side.
+    private static let catDoor: simd_float3 = [8.5, 0, 2.5]
+
     private func shooCat() {
         victim = nil
         cat?.become(.leaving)
@@ -991,6 +1052,12 @@ final class Game {
                     cat.become(.swatting)
                 }
             } else if cat.move(to: [seat.x, Kitchen.counterTop, -3.8], dt) {
+                cat.become(cat.isShameless ? .showingOff : .jumpingIn)
+            }
+        case .showingOff:
+            cat.showOff(dt)
+            if cat.moodTime > 2.5 {
+                say("The cat wanted you to see that.")
                 cat.become(.jumpingIn)
             }
         case .swatting:
@@ -1017,10 +1084,21 @@ final class Game {
                 state.earned.insert(.notMyCat)
                 shooCat()
             }
+        case .held:
+            break
+        case .landing:
+            if cat.move(to: cat.landing, dt) {
+                if cat.landing.y == Kitchen.sinkFloor.y {
+                    soak(cat)
+                } else {
+                    say("The cat has had enough of you.")
+                }
+                shooCat()
+            }
         case .leaving:
             let isUpHigh = cat.entity.position.y > 3
             // Down from the rack first, clear of its side, then off along the floor.
-            let exit: simd_float3 = isUpHigh || cat.entity.position.x > 8.4 ? [19, isUpHigh ? Kitchen.counterTop : 0, cat.entity.position.z] : [8.5, 0, 2.5]
+            let exit: simd_float3 = isUpHigh || cat.entity.position.x > 8.4 ? [19, isUpHigh ? Kitchen.counterTop : 0, cat.entity.position.z] : Self.catDoor
             if cat.move(to: exit, dt, speed: 7), exit.x > 18 {
                 cat.entity.removeFromParent()
                 self.cat = nil
@@ -1084,6 +1162,7 @@ final class Game {
         release()
         reaching = nil
         isPushing = false
+        isOnCat = false
         caught = 0
         hand.marker.isEnabled = false
         puddle?.removeFromParent()

@@ -758,6 +758,74 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.phase, .closing, game.state.message)
     }
 
+    /// Waits for the cat to settle in the rack, picks it up, and lets go of it over there.
+    private func dropCat(at spot: simd_float3) throws -> Cat {
+        try start(.new, [.bowl])
+        // Out of the cat's reach, or it would push the radio off.
+        teleport(try XCTUnwrap(game.clutter.last).entity, to: [-11, Kitchen.counterTop + 0.7, -6])
+        game.untilCat = 0
+        for _ in 0..<60 where game.cat?.mood != .napping {
+            try run(0.5)
+        }
+        let cat = try XCTUnwrap(game.cat)
+        point(at: cat.entity.position + [0, 0.9, 0])
+        try run(0.5)
+        try grip(true)
+        try run(1)
+        XCTAssertEqual(cat.mood, .held)
+        point(at: spot)
+        try run(2)
+        XCTAssertGreaterThan(cat.entity.position.y, Kitchen.counterTop, "clear of the counter")
+        try grip(false)
+        return cat
+    }
+
+    func testCatInTheSink() throws {
+        let cat = try dropCat(at: Kitchen.sinkFloor + [0, 1, 0])
+        XCTAssertEqual(cat.mood, .landing)
+        try run(0.6)
+        XCTAssertEqual(cat.mood, .leaving)
+        XCTAssertEqual(game.state.earned, [.seekHelp])
+        XCTAssert(game.state.message.contains("WRONG"), game.state.message)
+        XCTAssertEqual(game.state.penalty, 0)
+        try run(3)
+        XCTAssertNil(game.cat, "gone, in one piece")
+
+        setInRack(game.dishes[0], x: -2)
+        try run(1)
+        try shove()
+        try run(9)
+        XCTAssertEqual(game.state.note, Deed.soakedCat.complaint)
+    }
+
+    func testCatShowsOffFirst() throws {
+        try start(.new, [.bowl])
+        teleport(try XCTUnwrap(game.clutter.last).entity, to: [-11, Kitchen.counterTop + 0.7, -6])
+        game.untilCat = 0
+        try run(0.1)
+        let cat = try XCTUnwrap(game.cat)
+        cat.isShameless = true
+        for _ in 0..<60 where cat.mood != .showingOff {
+            try run(0.5)
+        }
+        try run(1)
+        XCTAssertEqual(cat.mood, .showingOff)
+        XCTAssertLessThan(cat.entity.convert(direction: [0, 0, 1], to: nil).z, -0.95, "its back is turned")
+        try run(4)
+        XCTAssertEqual(cat.mood, .napping)
+    }
+
+    func testCatPutDownAnywhereElseJustLeaves() throws {
+        for spot: simd_float3 in [[4, Kitchen.counterTop, -6], [3, Kitchen.counterTop, 1]] {
+            let cat = try dropCat(at: spot)
+            try run(0.6)
+            XCTAssertEqual(cat.mood, .leaving)
+            XCTAssertEqual(game.state.earned, [])
+            try run(5)
+            XCTAssertNil(game.cat)
+        }
+    }
+
     func testCatFinishesItsNap() throws {
         try start(.new, [.bowl])
         game.untilCat = 0

@@ -1,10 +1,11 @@
 class_name Deed
 ## Things your roommate will bring up, worst first.
 
-enum { COLLAPSED, ZAPPED, WASHED_PAN, FOAMED, WASHED_TOASTER, KILLED_RADIO, WASHED_PLANT, WASHED_JUNK, CAUGHT_HAND, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, LEFT_SOME_OUT, BLAMED_CAT, SOAPED_SINK }
+enum { COLLAPSED, SOAKED_CAT, ZAPPED, WASHED_PAN, FOAMED, WASHED_TOASTER, KILLED_RADIO, WASHED_PLANT, WASHED_JUNK, CAUGHT_HAND, FED_DISPOSAL, FLOODED, SMASHED_PLANT, BROKE_LOTS, LEFT_SOME_OUT, BLAMED_CAT, SOAPED_SINK }
 
 const COMPLAINTS: Array[String] = [
 	"Your dishes are in my bathtub. I was in my bathtub.",
+	"I found you a therapist. She has a cat.",
 	"We need to talk about the toaster.",
 	"That was my grandmother's pan. It survived everything but you.",
 	"Dish soap is NOT dishwasher soap.",
