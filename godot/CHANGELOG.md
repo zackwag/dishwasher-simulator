@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.12.0...windows-v0.13.0) (2026-12-31)
+
+
+### Features
+
+* choose a hand and a skin tone, yellow by default ([#45](https://github.com/zackwag/dishwasher-simulator/issues/45)) ([3e85d46](https://github.com/zackwag/dishwasher-simulator/commit/3e85d46c7cddc7f07387f0efef2e05ec74dd7f10))
+
 ## [0.12.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.11.1...windows-v0.12.0) (2026-12-30)
 
 
