@@ -1052,6 +1052,12 @@ final class Game {
                     cat.become(.swatting)
                 }
             } else if cat.move(to: [seat.x, Kitchen.counterTop, -3.8], dt) {
+                cat.become(cat.isShameless ? .showingOff : .jumpingIn)
+            }
+        case .showingOff:
+            cat.showOff(dt)
+            if cat.moodTime > 2.5 {
+                say("The cat wanted you to see that.")
                 cat.become(.jumpingIn)
             }
         case .swatting:

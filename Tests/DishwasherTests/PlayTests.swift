@@ -798,6 +798,23 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.note, Deed.soakedCat.complaint)
     }
 
+    func testCatShowsOffFirst() throws {
+        try start(.new, [.bowl])
+        teleport(try XCTUnwrap(game.clutter.last).entity, to: [-11, Kitchen.counterTop + 0.7, -6])
+        game.untilCat = 0
+        try run(0.1)
+        let cat = try XCTUnwrap(game.cat)
+        cat.isShameless = true
+        for _ in 0..<60 where cat.mood != .showingOff {
+            try run(0.5)
+        }
+        try run(1)
+        XCTAssertEqual(cat.mood, .showingOff)
+        XCTAssertLessThan(cat.entity.convert(direction: [0, 0, 1], to: nil).z, -0.95, "its back is turned")
+        try run(4)
+        XCTAssertEqual(cat.mood, .napping)
+    }
+
     func testCatPutDownAnywhereElseJustLeaves() throws {
         for spot: simd_float3 in [[4, Kitchen.counterTop, -6], [3, Kitchen.counterTop, 1]] {
             let cat = try dropCat(at: spot)

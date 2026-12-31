@@ -995,6 +995,11 @@ func _update_cat(dt: float) -> void:
 				if cat.move_to(Vector3(spot.x, Kitchen.COUNTER_TOP, maxf(spot.z - 1.9, -9.6)), dt):
 					cat.become(Cat.Mood.SWATTING)
 			elif cat.move_to(Vector3(seat.x, Kitchen.COUNTER_TOP, -3.8), dt):
+				cat.become(Cat.Mood.SHOWING_OFF if cat.is_shameless else Cat.Mood.JUMPING_IN)
+		Cat.Mood.SHOWING_OFF:
+			cat.show_off(dt)
+			if cat.mood_time > 2.5:
+				_say("The cat wanted you to see that.")
 				cat.become(Cat.Mood.JUMPING_IN)
 		Cat.Mood.SWATTING:
 			if not _is_on_counter(_victim) or cat.mood_time >= 4:
