@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.13.0...mac-v0.14.0) (2026-12-31)
+
+
+### Features
+
+* grade the dishes one at a time after the wash ([#46](https://github.com/zackwag/dishwasher-simulator/issues/46)) ([d5e76bb](https://github.com/zackwag/dishwasher-simulator/commit/d5e76bb375a9d5dff82859024b3d1d4904851bef))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.14.0 ([#63](https://github.com/zackwag/dishwasher-simulator/issues/63)) ([9f03fa1](https://github.com/zackwag/dishwasher-simulator/commit/9f03fa1807ca17c46ff657cf954dd3ade70fe56a))
+
 ## [0.13.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.12.0...mac-v0.13.0) (2026-12-31)
 
 
