@@ -758,6 +758,17 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(game.state.phase, .closing, game.state.message)
     }
 
+    func testCatGetsNoCreditForTheRadio() throws {
+        // The radio is the only thing up there to push.
+        try start(.new, [.bowl], clutterCount: 0)
+        game.untilCat = 0
+        for _ in 0..<60 where !game.state.isRadioDead {
+            try run(0.5)
+        }
+        XCTAssertTrue(game.state.isRadioDead)
+        XCTAssertEqual(game.state.earned, [])
+    }
+
     /// Waits for the cat to settle in the rack, picks it up, and lets go of it over there.
     private func dropCat(at spot: simd_float3) throws -> Cat {
         try start(.new, [.bowl])
