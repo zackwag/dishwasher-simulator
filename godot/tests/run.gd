@@ -11,12 +11,12 @@ func _finalize() -> void:
 		game.free()
 
 
-func start(level: int, names: Array, clutter_count := 0) -> void:
+func start(level: int, names: Array, clutter_count := 0, has_pan := false) -> void:
 	if game:
 		game.free()
 	var kinds: Array[DishKind] = []
 	kinds.assign(names.map(DishKind.named))
-	game = Game.new(Level.ALL[level], kinds, clutter_count)
+	game = Game.new(Level.ALL[level], kinds, clutter_count, has_pan)
 	# Tests that want the cat or a leak ask for one.
 	game.until_cat = INF
 	game.until_leak = INF
@@ -94,6 +94,47 @@ func test_dishes_settle_in_the_sink() -> void:
 		await start(level, ["pot", "sheet pan", "plate", "bowl", "mug", "glass", "plate", "bowl"])
 		await run(3)
 		check(game.dishes.size() == 8 and game.penalty == 0, "level %d: %d dishes, %d penalty, %s" % [level, game.dishes.size(), game.penalty, game.message])
+
+
+func test_the_pan_settles_under_the_dishes() -> void:
+	for level in 3:
+		await start(level, ["pot", "sheet pan", "plate", "bowl", "mug", "glass", "plate", "bowl"], 0, true)
+		check(game._is_in_sink(clutter("cast iron pan")), clutter("cast iron pan").position)
+		check(game.dishes.size() == 8 and game.penalty == 0, game.message)
+
+
+func test_leaving_the_pan_out_is_free() -> void:
+	await start(0, ["bowl"], 0, true)
+	set_in_rack(game.dishes[0], -2)
+	await run(1)
+	await shove()
+	check(game.phase == Game.Phase.CLOSING, game.message)
+	await run(7)
+	check(", ".join(game.results) == "Bowl: Clean", game.results)
+	check(game.penalty == 0 and game.score.is_spotless())
+
+
+func test_washing_the_pan_ruins_it() -> void:
+	await start(0, ["bowl"], 0, true)
+	set_in_rack(game.dishes[0], -2)
+	clutter("cast iron pan").teleport(Kitchen.RACK_HOME + Vector3(1.4, 0.8, 1.2))
+	await run(1.5)
+	await shove()
+	check(game.phase == Game.Phase.CLOSING, game.message)
+	await run(7)
+	check(", ".join(game.results) == "Bowl: Clean, Cast iron pan: Rust", game.results)
+	check(game.penalty == Scoring.RUINED_PENALTY and not game.score.is_spotless(), game.penalty)
+	check(has_earned([Achievement.SEASONED]), game.achievements)
+	check(game.note == Deed.COMPLAINTS[Deed.WASHED_PAN], game.note)
+
+
+func test_disposal_spits_out_the_pan() -> void:
+	await start(0, ["bowl"], 0, true)
+	game.dishes[0].teleport(Vector3(6, 6, -6))
+	await click(Kitchen.DISPOSAL + Vector3(0, 0.25, 0))
+	await run(6)
+	check(game.clutter.any(func(prop: Prop) -> bool: return prop.clutter == ClutterKind.PAN))
+	check(not Deed.FED_DISPOSAL in game._deeds)
 
 
 func test_cannot_close_with_nothing_loaded() -> void:
@@ -616,7 +657,7 @@ func press(key: Key) -> void:
 func test_achievements_pop_up_and_get_listed() -> void:
 	var folder := DirAccess.create_temp("dishwasher")
 	var main := start_main(folder)
-	check(main._list_button.text == "Achievements 0/13", main._list_button.text)
+	check(main._list_button.text == "Achievements 0/14", main._list_button.text)
 	main._start(Level.ALL[0])
 	main._game.until_cat = INF
 	await run(0.5)
@@ -636,12 +677,12 @@ func test_achievements_pop_up_and_get_listed() -> void:
 	await run(0.1)
 	press(KEY_ESCAPE)
 	main._options.quit.emit()
-	check(main._menu.visible and main._list_button.text == "Achievements 3/13", main._list_button.text)
+	check(main._menu.visible and main._list_button.text == "Achievements 3/14", main._list_button.text)
 	main._list_button.pressed.emit()
 	check(main._list.visible and not main._menu.visible)
 	var lines: Array = main._list_grid.get_children().map(
 		func(entry: Node) -> String: return "%s: %s" % [entry.get_child(0).text, entry.get_child(1).text])
-	check(lines.size() == 13 and "Bath Bomb: Gave the toaster a bath." in lines and "Good Enough: Not yet." in lines, lines)
+	check(lines.size() == 14 and "Bath Bomb: Gave the toaster a bath." in lines and "Good Enough: Not yet." in lines, lines)
 	press(KEY_ESCAPE)
 	check(main._menu.visible and not main._list.visible)
 	main.free()

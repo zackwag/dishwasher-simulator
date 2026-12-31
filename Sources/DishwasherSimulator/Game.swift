@@ -204,7 +204,7 @@ final class Game {
 
     var dishes: [(kind: DishKind, entity: ModelEntity)] { items.map { ($0.kind, $0.entity) } }
 
-    init(level: Level, speed: HandSpeed = .verySnappy, kinds: [DishKind]? = nil, clutterCount: Int? = nil) {
+    init(level: Level, speed: HandSpeed = .verySnappy, kinds: [DishKind]? = nil, clutterCount: Int? = nil, hasPan: Bool? = nil) {
         self.level = level
         kitchen = Kitchen(level: level)
         hand = Hand(in: kitchen.root, speed: speed)
@@ -213,8 +213,10 @@ final class Game {
         untilLeak = level.leak == nil ? .infinity : .random(in: 8...30)
         var rng = SystemRandomNumberGenerator()
         items = (kinds ?? level.randomDishes(using: &rng)).map { Item($0) }
+        let hasPan = hasPan ?? (kinds == nil && .random(in: 0..<1) < level.panChance)
+        let pan = hasPan ? [Junk(.pan, Clutter.pan.makeEntity())] : []
         // Heavy things tumble in first, spaced out because overlapping dishes get flung apart.
-        for (i, item) in items.sorted(by: { $0.kind.mass > $1.kind.mass }).enumerated() {
+        for (i, item) in (pan + items.sorted { $0.kind.mass > $1.kind.mass } as [Prop]).enumerated() {
             place(item, slot: i, height: 0.8 + Float(i) * 0.9)
             kitchen.root.addChild(item.entity)
         }
@@ -225,18 +227,21 @@ final class Game {
         junk = Clutter.scatter(clutterCount ?? level.clutterCount).map { Junk($0.kind, $0.entity) }
         radio = junk.last
         junk.forEach { kitchen.root.addChild($0.entity) }
+        junk += pan
     }
 
-    private func place(_ item: Item, slot: Int, height: Float) {
+    private func place(_ item: Prop, slot: Int, height: Float) {
         let column = Float(slot % 4) - 1.5
         let row = Float(slot / 4 % 2) - 0.5
-        // Long things lie front to back, with pot handles at the back, where they fit the rack.
-        let turn: Float = item.kind == .pot || item.kind == .sheetPan ? .pi / 2 : 0
+        // Long things lie front to back, with handles at the back, where they fit the rack.
+        let shape = item.bounds(simd_quatf(ix: 0, iy: 0, iz: 0, r: 1))
+        let turn: Float = shape.max.x - shape.min.x > 2.5 ? .pi / 2 : 0
         let orientation = simd_quatf(angle: turn + .random(in: -0.3...0.3), axis: [0, 1, 0])
         var position = Kitchen.sinkFloor + [column * 1.8, height, row * 2.6]
 
         // Nudged inside, since a dish that starts in a wall gets flung out.
-        let (low, high) = Dish(item.kind, at: position, orientation: orientation).bounds
+        let bounds = item.bounds(orientation)
+        let (low, high) = (bounds.min + position, bounds.max + position)
         let room = simd_float3(Kitchen.sinkSize.x, 0, Kitchen.sinkSize.y) / 2 - 0.25
         let nudge = simd_max(Kitchen.sinkFloor - room - low, .zero) + simd_min(Kitchen.sinkFloor + room - high, .zero)
         position += nudge * [1, 0, 1]
@@ -382,7 +387,7 @@ final class Game {
     private func finish() {
         enter(.done)
         if !state.isLost {
-            state.score = Score(clean: sparkling.count, of: items.count + broken, time: state.total, level: level)
+            state.score = Score(clean: sparkling.count, of: items.count + broken, time: state.total, level: level, isPanRuined: deeds.contains(.washedPan))
         }
         let isSpotless = state.score?.isSpotless == true
         if isSpotless {
@@ -860,8 +865,12 @@ final class Game {
     }
 
     private func char(_ item: Junk) {
+        coat(item, NSColor(white: 0.03, alpha: 1))
+    }
+
+    private func coat(_ item: Junk, _ color: NSColor) {
         for part in item.entity.children.compactMap({ $0 as? ModelEntity }) {
-            part.model?.materials = [material(NSColor(white: 0.03, alpha: 1), roughness: 0.95)]
+            part.model?.materials = [material(color, roughness: 0.95)]
         }
     }
 
@@ -888,7 +897,7 @@ final class Game {
                 shatter(item)
                 say("The disposal ate the \(item.kind.rawValue)! +\(Int(Penalty.broken))s")
                 deeds.insert(.fedDisposal)
-            } else if let item = prop as? Junk, item.kind != .toaster, item.kind != .radio {
+            } else if let item = prop as? Junk, !item.kind.isMetal {
                 junk.removeAll { $0 === item }
                 item.entity.removeFromParent()
                 scatterDebris(at: item.entity.position, material(item.kind.debris ?? .white, roughness: 0.5))
@@ -1261,6 +1270,10 @@ final class Game {
                 kitchen.root.addChild(suds.entity)
                 foam = suds
                 deeds.insert(.foamed)
+            case .pan:
+                coat(item, NSColor(red: 0.38, green: 0.15, blue: 0.05, alpha: 1))
+                state.penalty += Penalty.ruined
+                deeds.insert(.washedPan)
             case .cereal, .canister, .fruit:
                 deeds.insert(.washedJunk)
             }

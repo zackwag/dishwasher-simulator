@@ -102,6 +102,8 @@ func test_points_add_up() -> void:
 	check(points(6, 6, 1000) == 800, "slow, but never negative")
 	check(points(3, 6, 100) == 300 + 100, "half the dishes, half the speed bonus")
 	check(points(0, 6, 10) == 0)
+	var rusty := Scoring.Score.new(6, 6, 100, Level.ALL[0], true)
+	check(rusty.points() == 600 + 200 and not rusty.is_spotless(), "speed, but not spotless")
 	check(points(7, 7, 100, 1) == 1650)
 	check(points(8, 8, 100, 2) == 2400)
 	check(points(6, 7, 100.4, 1) == 1157, "1156.6 before rounding")
@@ -154,6 +156,19 @@ func test_random_dishes_always_fit() -> void:
 			for kind in kinds:
 				area += kind.footprint
 			check(kinds.size() == level.dish_count and area <= level.rack_size.x * level.rack_size.z * 0.5 + 0.001, level.name)
+
+
+func test_harder_dishwashers_have_more_pans() -> void:
+	seed(1)
+	var counts := Level.ALL.map(func(level: Level) -> int:
+		var pans := 0
+		for i in 60:
+			var game := Game.new(level)
+			pans += game.clutter.filter(func(prop: Prop) -> bool: return prop.clutter == ClutterKind.PAN).size()
+			game.free()
+		return pans)
+	randomize()
+	check(counts[0] > 0 and counts[0] < counts[1] and counts[1] < counts[2] and counts[2] < 60, counts)
 
 
 func test_a_tiny_rack_gets_glasses() -> void:
@@ -258,6 +273,9 @@ func test_props_leave_nothing_behind() -> void:
 
 
 func test_clutter_bounds_follow_the_turn() -> void:
+	var pan := Prop.make_clutter(ClutterKind.PAN)
+	check(pan.bounds(Basis.IDENTITY).grow(0.01).encloses(pan.box) and pan.box.grow(0.05).encloses(pan.bounds(Basis.IDENTITY)), pan.box)
+	pan.free()
 	var cereal := Prop.make_clutter(ClutterKind.named("cereal"))
 	cereal.transform = Transform3D(ON_EDGE, Vector3(5, 6, 7))
 	check(cereal.world_bounds().is_equal_approx(AABB(Vector3(4, 5.3, 6.75), Vector3(2, 1.4, 0.5))), cereal.world_bounds())

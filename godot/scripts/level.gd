@@ -6,15 +6,15 @@ enum Leak { NONE, DRIP, BURST }
 static var ALL: Array[Level] = [
 	Level.new({
 		name = "The New One", blurb = "Easy. Roomy, level, and all its tines.",
-		rack_size = Vector3(7, 3.1, 5.4), dish_count = 6, clutter_count = 2,
+		rack_size = Vector3(7, 3.1, 5.4), dish_count = 6, clutter_count = 2, pan_chance = 0.25,
 	}),
 	Level.new({
 		name = "The Rental", blurb = "Medium. Cramped, and the rack sags.",
-		rack_size = Vector3(5.4, 2.9, 5), dish_count = 7, clutter_count = 5, multiplier = 1.5, leak = Leak.DRIP, sag = 0.12,
+		rack_size = Vector3(5.4, 2.9, 5), dish_count = 7, clutter_count = 5, pan_chance = 0.5, multiplier = 1.5, leak = Leak.DRIP, sag = 0.12,
 	}),
 	Level.new({
 		name = "The 1974", blurb = "Hard. Missing tines, a sticky rack, and a door that attacks.",
-		rack_size = Vector3(6, 2.9, 5), dish_count = 8, clutter_count = 9, multiplier = 2.0, leak = Leak.BURST,
+		rack_size = Vector3(6, 2.9, 5), dish_count = 8, clutter_count = 9, pan_chance = 0.75, multiplier = 2.0, leak = Leak.BURST,
 		missing_tines = 0.35, shoves_needed = 3, slam_interval = 20.0,
 	}),
 ]
@@ -26,6 +26,8 @@ var rack_size: Vector3
 var dish_count: int
 ## Things left out on the counter, in the way.
 var clutter_count: int
+## How often a cast iron pan turns up among the dishes.
+var pan_chance: float
 ## What a round's points are worth here.
 var multiplier := 1.0
 ## What the sink's plumbing does partway through a round.

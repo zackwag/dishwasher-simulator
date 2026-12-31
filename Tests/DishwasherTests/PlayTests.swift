@@ -12,8 +12,8 @@ final class PlayTests: XCTestCase {
     private var renderer: RealityRenderer!
     private var frames: EventSubscription?
 
-    private func start(_ level: Level, _ kinds: [DishKind]? = nil, clutterCount: Int = 0) throws {
-        let game = Game(level: level, kinds: kinds, clutterCount: clutterCount)
+    private func start(_ level: Level, _ kinds: [DishKind]? = nil, clutterCount: Int = 0, hasPan: Bool = false) throws {
+        let game = Game(level: level, kinds: kinds, clutterCount: clutterCount, hasPan: hasPan)
         // Tests that want the cat invite it.
         game.untilCat = .infinity
         self.game = game
@@ -79,6 +79,45 @@ final class PlayTests: XCTestCase {
             XCTAssertEqual(game.dishes.count, 8, level.rawValue)
             XCTAssertEqual(game.state.penalty, 0, level.rawValue)
         }
+    }
+
+    private func pan() throws -> ModelEntity { try XCTUnwrap(game.clutter.first { $0.kind == .pan }).entity }
+
+    func testThePanSettlesUnderTheDishes() throws {
+        for level in Level.allCases {
+            try start(level, [.pot, .sheetPan, .plate, .bowl, .mug, .glass, .plate, .bowl], hasPan: true)
+            let offset = abs(try pan().position - Kitchen.sinkFloor)
+            XCTAssert(offset.x < Kitchen.sinkSize.x / 2 && offset.y < 1 && offset.z < Kitchen.sinkSize.y / 2, "\(level) \(offset)")
+            XCTAssertEqual(game.dishes.count, 8, level.rawValue)
+            XCTAssertEqual(game.state.penalty, 0, level.rawValue)
+        }
+    }
+
+    func testLeavingThePanOutIsFree() throws {
+        try start(.new, [.bowl], hasPan: true)
+        setInRack(game.dishes[0], x: -2)
+        try run(1)
+        try shove()
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
+        try run(7)
+        XCTAssertEqual(game.state.results, ["Bowl: Clean"])
+        XCTAssertEqual(game.state.penalty, 0)
+        XCTAssertEqual(game.state.score?.isSpotless, true)
+    }
+
+    func testWashingThePanRuinsIt() throws {
+        try start(.new, [.bowl], hasPan: true)
+        setInRack(game.dishes[0], x: -2)
+        teleport(try pan(), to: Kitchen.rackHome + [1.4, 0.8, 1.2])
+        try run(1.5)
+        try shove()
+        XCTAssertEqual(game.state.phase, .closing, game.state.message)
+        try run(7)
+        XCTAssertEqual(game.state.results, ["Bowl: Clean", "Cast iron pan: Rust"])
+        XCTAssertEqual(game.state.penalty, Penalty.ruined)
+        XCTAssertEqual(game.state.score?.isSpotless, false)
+        XCTAssertEqual(game.state.earned, [.seasoned])
+        XCTAssertEqual(game.state.note, Deed.washedPan.complaint)
     }
 
     /// Points at a dish, clicks, carries it over, turns the wrist and lets go. Nothing else.
@@ -636,6 +675,18 @@ final class PlayTests: XCTestCase {
         XCTAssertNotNil(pot.parent)
         XCTAssertEqual(game.state.penalty, Penalty.broken)
         XCTAssertEqual(game.state.earned, [.feedingTime])
+    }
+
+    func testDisposalSpitsOutThePan() throws {
+        try start(.new, [.bowl], hasPan: true)
+        teleport(game.dishes[0].entity, to: [6, 6, -6])
+        let pan = try pan()
+        point(at: Kitchen.disposal + [0, 0.25, 0])
+        try grip(true)
+        try grip(false)
+        try run(6)
+        XCTAssertNotNil(pan.parent)
+        XCTAssertFalse(game.state.earned.contains(.feedingTime))
     }
 
     func testCatClearsTheCounterThenBlocksTheRack() throws {

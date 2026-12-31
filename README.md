@@ -74,7 +74,7 @@ Press Esc during a round, or the Options button on the start screen.
 - Plates and sheet pans go on edge. Everything else goes face down.
 - Nothing can stick out of the rack or the door jams.
 - To close without every dish loaded, shove twice: once for the warning, once to mean it. At least one dish has to be in the rack.
-- Penalties: 30s per broken dish, 30s per dish left out, 15s per dish that isn't clean, 5s per dish dropped on the floor.
+- Penalties: 30s per broken dish, 30s per dish left out, 30s for washing the cast iron pan, 15s per dish that isn't clean, 5s per dish dropped on the floor.
 
 ## Points
 
@@ -87,7 +87,7 @@ After the wash, each dish gets its verdict in turn. Click to skip to the results
 
 ## Achievements
 
-There are 13, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
+There are 14, saved between rounds and listed from the start screen. The ones you haven't earned show only a name. Some reward good housekeeping. Most don't, and those still count if you quit or restart.
 
 ## Bad ideas
 
@@ -95,6 +95,7 @@ There are 13, saved between rounds and listed from the start screen. The ones yo
 - Leave the faucet running and the sink overflows. Most dishes float, and the puddle is slippery.
 - Let it overflow for a whole minute and the floor gives way. That ends the round, with no time to show for it.
 - There's always a toaster. There's always a sink.
+- Sometimes there's a cast iron pan in the sink. It isn't one of your dishes, and leaving it out costs nothing. Washing it costs plenty, starting with the spotless bonus.
 - The radio is where the music comes from. Drown it, drop it or wash it, and the rest of the round is silent.
 - Anything that fits in the rack can be washed. Dish soap counts as anything.
 - Dish soap also works in the sink. It makes suds, not clean dishes.

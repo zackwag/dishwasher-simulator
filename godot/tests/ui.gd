@@ -352,12 +352,14 @@ func test_achievements_pop_up_and_are_listed() -> void:
 	# Out of the way, so the toaster can't land on them and stay dry.
 	for dish: Prop in main._game.dishes:
 		dish.teleport(Vector3(-9, 40, 3))
+	if main._game.clutter.back() != main._game.radio:
+		main._game._remove(main._game.clutter.back())
 	# The toaster is always first.
 	main._game.clutter[0].teleport(Kitchen.SINK_FLOOR + Vector3(0, 1, 0))
 	await run(0.5)
 	check("Achievement: Bath Bomb" in words(), words())
 	await quit_round()
-	await click(button("Achievements 1/13"))
+	await click(button("Achievements 1/14"))
 	check(Achievement.HOW[Achievement.BATH_BOMB] in words(), words())
 	check("Full Set" in words() and not Achievement.HOW[Achievement.FULL_SET] in words())
 	await click(button("Back"))

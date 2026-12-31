@@ -38,7 +38,7 @@ static func make_dish(kind: DishKind) -> Prop:
 static func make_clutter(kind: ClutterKind) -> Prop:
 	var prop := Prop.new()
 	prop.clutter = kind
-	prop.mass = 1.5 if kind.name == "toaster" else 0.5
+	prop.mass = 3.0 if kind == ClutterKind.PAN else 1.5 if kind.name == "toaster" else 0.5
 	prop.angular_damp = 0.5
 	prop.collision_layer = Layer.CLUTTER
 	prop.collision_mask = Layer.SOLID | Layer.DISH | Layer.CLUTTER
@@ -116,8 +116,12 @@ func ride(rack: Node3D) -> void:
 
 ## Burnt black.
 func char_black() -> void:
+	coat(Color(0.03, 0.03, 0.03))
+
+
+func coat(color: Color) -> void:
 	for part: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
-		part.material_override = Shapes.plain(Color(0.03, 0.03, 0.03), 0.95)
+		part.material_override = Shapes.plain(color, 0.95)
 
 
 func look() -> StandardMaterial3D:
@@ -267,4 +271,17 @@ func _build_clutter() -> void:
 			glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			power_light = Shapes.add(visual, Shapes.sphere(0.1), glow, Vector3(0.75, h, 0.12))
 			shape = Shapes.box_shape(size)
+		"cast iron pan":
+			var iron := Shapes.plain(Color(0.07, 0.07, 0.07), 0.5, 0.3)
+			var r := size.z / 2
+			var middle := Vector3(r - size.x / 2, 0, 0)
+			Shapes.add(visual, Shapes.lathe([
+				Vector2(0, -h), Vector2(r - 0.15, -h), Vector2(r, h), Vector2(r - 0.1, h), Vector2(r - 0.24, -h + 0.1), Vector2(0, -h + 0.1),
+			]), iron, middle)
+			var handle := Vector3(size.x - r * 2 + 0.1, 0.14, 0.34)
+			var grip := Vector3((size.x - handle.x) / 2, h - 0.12, 0)
+			Shapes.add_box(visual, handle, grip, iron, 0.06)
+			Shapes.add_shape(self, Shapes.box_shape(handle), Transform3D(Basis.IDENTITY, grip))
+			Shapes.add_shape(self, Shapes.disc_shape(r, size.y), Transform3D(Basis.IDENTITY, middle))
+			return
 	Shapes.add_shape(self, shape)

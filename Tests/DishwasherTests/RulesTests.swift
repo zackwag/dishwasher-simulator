@@ -60,6 +60,9 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(points(6, 6, 1000), 800, "slow, but never negative")
         XCTAssertEqual(points(3, 6, 100), 300 + 100, "half the dishes, half the speed bonus")
         XCTAssertEqual(points(0, 6, 10), 0)
+        let rusty = Score(clean: 6, of: 6, time: 100, level: .new, isPanRuined: true)
+        XCTAssertEqual(rusty.points, 600 + 200, "speed, but not spotless")
+        XCTAssertFalse(rusty.isSpotless)
         XCTAssertEqual(points(7, 7, 100, .rental), 1650)
         XCTAssertEqual(points(8, 8, 100, .seventies), 2400)
         XCTAssertEqual(points(6, 7, 100.4, .rental), 1157, "1156.6 before rounding")
@@ -141,11 +144,11 @@ final class RulesTests: XCTestCase {
     func testTheLastAchievementCompletesTheSet() {
         borrowDefaults(["achievements"]) {
             let others = Achievement.allCases.filter { $0 != .fullSet }
-            XCTAssertEqual(others.count, 12)
+            XCTAssertEqual(others.count, 13)
             for achievement in others.dropLast() {
                 XCTAssertEqual(Achievement.earn([achievement]), [achievement])
             }
-            XCTAssertEqual(Achievement.earn([.fashionedWay]), [.fashionedWay, .fullSet])
+            XCTAssertEqual(Achievement.earn([.seasoned]), [.seasoned, .fullSet])
             XCTAssertEqual(Achievement.earn(Set(others)), [])
         }
     }
