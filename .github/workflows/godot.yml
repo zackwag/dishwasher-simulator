@@ -124,7 +124,7 @@ jobs:
 
       # A tarball, because a plain download loses the executable bit.
       - name: Pack the Linux game
-        if: runner.os == 'Linux'
+        if: matrix.name == 'Linux'
         run: tar -czf "${{ matrix.artifact }}" -C godot/export "${{ matrix.game }}"
 
       - uses: actions/upload-artifact@v7
