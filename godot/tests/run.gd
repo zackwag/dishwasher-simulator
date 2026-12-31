@@ -668,6 +668,23 @@ func test_cat_in_the_sink() -> void:
 	check(game.note == Deed.COMPLAINTS[Deed.SOAKED_CAT], game.note)
 
 
+func test_cat_shows_off_first() -> void:
+	await start(0, ["bowl"])
+	game.radio.teleport(Vector3(-11, Kitchen.COUNTER_TOP + 0.7, -6))
+	game.until_cat = 0
+	await run(0.1)
+	game.cat.is_shameless = true
+	for i in 60:
+		if game.cat.mood == Cat.Mood.SHOWING_OFF:
+			break
+		await run(0.5)
+	await run(1)
+	check(game.cat.mood == Cat.Mood.SHOWING_OFF, game.cat.mood)
+	check(game.cat.basis.z.z < -0.95, "its back is turned")
+	await run(4)
+	check(game.cat.mood == Cat.Mood.NAPPING, game.cat.mood)
+
+
 func test_cat_put_down_anywhere_else_just_leaves() -> void:
 	for spot: Vector3 in [Vector3(4, Kitchen.COUNTER_TOP, -6), Vector3(3, Kitchen.COUNTER_TOP, 1)]:
 		await drop_cat(spot)

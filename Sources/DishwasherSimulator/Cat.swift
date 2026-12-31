@@ -4,7 +4,7 @@ import RealityKit
 /// Wanders in, pushes things off the counter, and naps in the rack. Has no physics, only opinions.
 @MainActor
 final class Cat {
-    enum Mood { case prowling, swatting, jumpingIn, napping, held, landing, leaving }
+    enum Mood { case prowling, swatting, showingOff, jumpingIn, napping, held, landing, leaving }
 
     /// Where to pick it up, in its own space.
     private static let scruff: simd_float3 = [0, 1.9, 0.6]
@@ -13,6 +13,8 @@ final class Cat {
     var mood = Mood.prowling
     /// Things it still means to push off.
     var grudges = 2
+    /// Sometimes there's something it wants the player to see first.
+    var isShameless = Bool.random()
     var moodTime: Float = 0
     /// Where it comes down once it's let go of.
     var landing: simd_float3 = .zero
@@ -54,6 +56,13 @@ final class Cat {
                 entity.addChild(leg)
             }
         }
+        let pink = material(NSColor(red: 0.75, green: 0.2, blue: 0.3, alpha: 1), roughness: 0.8)
+        for angle: Float in [-.pi / 4, .pi / 4] {
+            let line = ModelEntity(mesh: .generateBox(size: [0.4, 0.1, 0.1], cornerRadius: 0.05), materials: [pink])
+            line.position = [0, 0.86, -0.94]
+            line.orientation = simd_quatf(angle: angle, axis: [0, 0, 1])
+            entity.addChild(line)
+        }
         tail.position = [0, 1.15, -0.85]
         for i in 0..<7 {
             let bend = Float(i) / 6
@@ -78,9 +87,15 @@ final class Cat {
     func idle(_ dt: Float) {
         clock += dt
         moodTime += dt
-        tail.orientation = simd_quatf(angle: sin(clock * 2.2) * 0.4, axis: [0, 0, 1])
+        let lift: Float = mood == .showingOff ? min(moodTime * 2, 1) : 0
+        tail.orientation = simd_quatf(angle: lift, axis: [1, 0, 0]) * simd_quatf(angle: sin(clock * 2.2) * 0.4, axis: [0, 0, 1])
         let isLoaf = mood == .napping
         legs.forEach { $0.isEnabled = !isLoaf }
+    }
+
+    /// Turns its back on the player.
+    func showOff(_ dt: Float) {
+        entity.orientation = simd_slerp(entity.orientation, simd_quatf(angle: .pi, axis: [0, 1, 0]), min(dt * 8, 1))
     }
 
     /// True once it gets there. Big changes in height are jumped.
