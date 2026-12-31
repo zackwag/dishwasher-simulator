@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.17.0...mac-v0.18.0) (2026-12-31)
+
+
+### Features
+
+* let the garbage disposal grab the hand ([#67](https://github.com/zackwag/dishwasher-simulator/issues/67)) ([669b40c](https://github.com/zackwag/dishwasher-simulator/commit/669b40c658854410c9f261a55dd8d19097a1e099))
+
+
+### Miscellaneous Chores
+
+* **main:** release windows 0.18.0 ([#78](https://github.com/zackwag/dishwasher-simulator/issues/78)) ([6f897ee](https://github.com/zackwag/dishwasher-simulator/commit/6f897ee2976d47a6012fd7c33a09c740260bfcba))
+
 ## [0.17.0](https://github.com/zackwag/dishwasher-simulator/compare/mac-v0.16.0...mac-v0.17.0) (2026-12-31)
 
 
