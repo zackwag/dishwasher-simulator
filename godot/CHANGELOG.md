@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.19.1...windows-v0.20.0) (2026-12-31)
+
+
+### Features
+
+* add a slider for the shirt color ([#86](https://github.com/zackwag/dishwasher-simulator/issues/86)) ([4a871ba](https://github.com/zackwag/dishwasher-simulator/commit/4a871ba7aab9edd76b26e07768c31fa4952c4a0f))
+
 ## [0.19.1](https://github.com/zackwag/dishwasher-simulator/compare/windows-v0.19.0...windows-v0.19.1) (2026-12-31)
 
 
