@@ -2,12 +2,17 @@ class_name Cat
 extends Node3D
 ## Wanders in, pushes things off the counter, and naps in the rack. Has no physics, only opinions.
 
-enum Mood { PROWLING, SWATTING, JUMPING_IN, NAPPING, LEAVING }
+enum Mood { PROWLING, SWATTING, JUMPING_IN, NAPPING, HELD, LANDING, LEAVING }
+
+## Where to pick it up, in its own space.
+const SCRUFF := Vector3(0, 1.9, 0.6)
 
 var mood := Mood.PROWLING
 ## Things it still means to push off.
 var grudges := 2
 var mood_time := 0.0
+## Where it comes down once it's let go of.
+var landing := Vector3.ZERO
 var _legs: Array[Node3D] = []
 var _tail := Node3D.new()
 var _clock := 0.0
@@ -57,6 +62,20 @@ func become(next: Mood) -> void:
 	_jump = 0
 
 
+func is_catchable() -> bool:
+	return mood != Mood.LANDING and mood != Mood.LEAVING
+
+
+func scruff() -> Vector3:
+	return transform * SCRUFF
+
+
+## Hangs sideways with its back end down, on the side the arm doesn't hide: 1 for a left hand, -1 for a right one.
+func dangle(grip: Vector3, side: float) -> void:
+	rotation = Vector3(-0.7, -side * PI / 2, 0)
+	position = grip - basis * SCRUFF
+
+
 func idle(dt: float) -> void:
 	_clock += dt
 	mood_time += dt
@@ -68,6 +87,7 @@ func idle(dt: float) -> void:
 ## True once it gets there. Big changes in height are jumped.
 func move_to(goal: Vector3, dt: float, speed := 3.5) -> bool:
 	var offset := goal - position
+	rotation.x = 0
 	if Vector2(offset.x, offset.z).length() > 0.05:
 		rotation.y = rotate_toward(rotation.y, atan2(offset.x, offset.z), dt * 8)
 	if _jump > 0 or absf(offset.y) > 0.5:

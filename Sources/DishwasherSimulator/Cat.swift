@@ -4,13 +4,20 @@ import RealityKit
 /// Wanders in, pushes things off the counter, and naps in the rack. Has no physics, only opinions.
 @MainActor
 final class Cat {
-    enum Mood { case prowling, swatting, jumpingIn, napping, leaving }
+    enum Mood { case prowling, swatting, jumpingIn, napping, held, landing, leaving }
+
+    /// Where to pick it up, in its own space.
+    private static let scruff: simd_float3 = [0, 1.9, 0.6]
 
     let entity = Entity()
     var mood = Mood.prowling
     /// Things it still means to push off.
     var grudges = 2
     var moodTime: Float = 0
+    /// Where it comes down once it's let go of.
+    var landing: simd_float3 = .zero
+    var isCatchable: Bool { mood != .landing && mood != .leaving }
+    var scruff: simd_float3 { entity.convert(position: Self.scruff, to: nil) }
     private var legs: [Entity] = []
     private let tail = Entity()
     private var clock: Float = 0
@@ -59,6 +66,13 @@ final class Cat {
         self.mood = mood
         moodTime = 0
         jump = nil
+    }
+
+    /// Hangs sideways with its back end down, on the side the arm doesn't hide.
+    func dangle(from grip: simd_float3, isLeftHand: Bool) {
+        let turn = simd_quatf(angle: isLeftHand ? -.pi / 2 : .pi / 2, axis: [0, 1, 0])
+        entity.orientation = turn * simd_quatf(angle: -0.7, axis: [1, 0, 0])
+        entity.position = grip - entity.orientation.act(Self.scruff)
     }
 
     func idle(_ dt: Float) {

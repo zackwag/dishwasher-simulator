@@ -14,8 +14,10 @@ enum Phase { PLAYING, CLOSING, WASHING, OPENING, COLLAPSING, DONE }
 const CLOSING_TIME := 2.0
 ## How long the player has to confirm leaving dishes out.
 const WARNING_TIME := 6.0
-## Hold the radio longer than this to pick it up.
+## Hold the radio or the cat longer than this to pick it up.
 const TAP_TIME := 0.35
+## On the floor beside the open rack, clear of its side.
+const CAT_DOOR := Vector3(8.5, 0, 2.5)
 ## How long the disposal holds on to a hand.
 const CAUGHT_TIME := 2.5
 
@@ -83,6 +85,8 @@ var _held_grip := Vector3.ZERO
 var _reaching: Prop
 var _reaching_grip := Vector3.ZERO
 var _reach_time := 0.0
+## The mouse went down on the cat. Either a shoo or the start of something worse.
+var _is_on_cat := false
 var _was_gripping := false
 var _roll := 0.0
 var _tilt := 0.0
@@ -316,6 +320,7 @@ func _move_hand(dt: float) -> void:
 			_click_radio()
 		_reaching = null
 		_is_pushing = false
+		_let_go_of_cat()
 	elif not _was_gripping and phase == Phase.PLAYING and _caught <= 0:
 		_click()
 	_was_gripping = is_gripping
@@ -335,13 +340,17 @@ func _move_hand(dt: float) -> void:
 		target = _rail_point() - Hand.GRIP_OFFSET
 	elif _held:
 		target = _carry_position(wrist) - wrist * _held_offset
+	elif _is_on_cat and cat:
+		# High enough to dangle it over the counter.
+		target = (_cursor_point(Kitchen.COUNTER_TOP) + Vector3(0, 2.6, 0) if cat.mood == Cat.Mood.HELD else cat.scruff()) - Hand.GRIP_OFFSET
 	elif _reaching:
 		target = _reaching.transform * _reaching_grip - Hand.GRIP_OFFSET
 	else:
 		target = _cursor_hit().position - Hand.GRIP_OFFSET + Vector3.UP
-	_hand.drive(target.clamp(Vector3(-13, 0.3, -10), Vector3(12, 10, 6)), wrist, is_gripping, _held != null, dt)
+	_hand.drive(target.clamp(Vector3(-13, 0.3, -10), Vector3(12, 10, 6)), wrist, is_gripping, _held != null or (cat and cat.mood == Cat.Mood.HELD), dt)
 
 	_reach_time += dt
+	_carry_cat()
 	var is_tap := _reaching == radio and _reach_time < TAP_TIME
 	if _reaching and not is_tap and (_reaching.transform * _reaching_grip).distance_to(_hand.grip_point()) < 0.35:
 		_grab(_reaching, _reaching_grip)
@@ -354,9 +363,9 @@ func _click() -> void:
 		_say("Phew.")
 		sounded.emit("pop")
 		return
-	if cat and cat.mood != Cat.Mood.LEAVING and _is_under_cursor(cat.position + Vector3(0, 0.9, 0), 1):
-		_say("Shoo!")
-		_shoo_cat()
+	if cat and cat.is_catchable() and _is_under_cursor(cat.position + Vector3(0, 0.9, 0), 1):
+		_is_on_cat = true
+		_reach_time = 0
 		return
 	if _grinding > 0 and _is_under_cursor(Kitchen.SINK_FLOOR, 0.6):
 		_caught = CAUGHT_TIME
@@ -743,6 +752,7 @@ func _give_way() -> void:
 	_release()
 	_reaching = null
 	_is_pushing = false
+	_is_on_cat = false
 	_caught = 0
 	_hand.marker.hide()
 	_puddle.queue_free()
@@ -907,6 +917,51 @@ func _skate_on_puddle() -> void:
 
 # --- The cat ---
 
+func _carry_cat() -> void:
+	if not _is_on_cat or not cat:
+		return
+	if (cat.mood != Cat.Mood.HELD and cat.is_catchable() and _reach_time > TAP_TIME
+		and cat.scruff().distance_to(_hand.grip_point()) < 0.6):
+		_victim = null
+		cat.become(Cat.Mood.HELD)
+		_say("The cat did not agree to this.")
+		sounded.emit("meow")
+	if cat.mood == Cat.Mood.HELD:
+		cat.dangle(_hand.grip_point(), _hand._side)
+
+
+func _let_go_of_cat() -> void:
+	if not _is_on_cat:
+		return
+	_is_on_cat = false
+	if not cat or not cat.is_catchable():
+		return
+	if cat.mood != Cat.Mood.HELD:
+		_say("Shoo!")
+		_shoo_cat()
+		return
+	var spot := cat.scruff()
+	var offset := spot - Kitchen.SINK_FLOOR
+	var room := Kitchen.SINK_SIZE / 2
+	if absf(offset.x) < room.x and absf(offset.z) < room.y:
+		# Clear of the sides.
+		var edge := room - Vector2(0.9, 0.9)
+		cat.landing = Kitchen.SINK_FLOOR + Vector3(clampf(offset.x, -edge.x, edge.x), 0, clampf(offset.z, -edge.y, edge.y))
+	elif spot.z < Kitchen.COUNTER_EDGE:
+		cat.landing = Vector3(spot.x, Kitchen.COUNTER_TOP, maxf(spot.z, -9))
+	else:
+		cat.landing = CAT_DOOR
+	cat.become(Cat.Mood.LANDING)
+
+
+func _soak_cat() -> void:
+	_show(Effects.spray(), cat.position + Vector3(0, 0.5, 0), 0.6)
+	_deeds[Deed.SOAKED_CAT] = true
+	_say("What is WRONG with you?", 4)
+	sounded.emit("drip")
+	sounded.emit("gasp")
+
+
 func _shoo_cat() -> void:
 	_victim = null
 	cat.become(Cat.Mood.LEAVING)
@@ -964,10 +1019,17 @@ func _update_cat(dt: float) -> void:
 			if cat.mood_time > 14:
 				_earn(Achievement.NOT_MY_CAT)
 				_shoo_cat()
+		Cat.Mood.LANDING:
+			if cat.move_to(cat.landing, dt):
+				if cat.landing.y == Kitchen.SINK_FLOOR.y:
+					_soak_cat()
+				else:
+					_say("The cat has had enough of you.")
+				_shoo_cat()
 		Cat.Mood.LEAVING:
 			var is_up_high := cat.position.y > 3
 			# Down from the rack first, clear of its side, then off along the floor.
-			var way_out := Vector3(8.5, 0, 2.5)
+			var way_out := CAT_DOOR
 			if is_up_high or cat.position.x > 8.4:
 				way_out = Vector3(19, Kitchen.COUNTER_TOP if is_up_high else 0.0, cat.position.z)
 			if cat.move_to(way_out, dt, 7) and way_out.x > 18:
