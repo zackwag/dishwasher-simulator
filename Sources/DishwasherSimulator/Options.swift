@@ -41,6 +41,13 @@ enum HandSpeed: String, CaseIterable, Identifiable {
     }
 }
 
+private extension NSColor {
+    convenience init(rgb: Int) {
+        func part(_ shift: Int) -> CGFloat { CGFloat(rgb >> shift & 0xFF) / 255 }
+        self.init(red: part(16), green: part(8), blue: part(0), alpha: 1)
+    }
+}
+
 /// The emoji skin tones, in the order of their slider.
 enum SkinTone: Int, CaseIterable {
     case yellow, light, mediumLight, medium, mediumDark, dark
@@ -65,21 +72,49 @@ enum SkinTone: Int, CaseIterable {
         case .mediumDark: 0xAF7E57
         case .dark: 0x7C533E
         }
-        func part(_ shift: Int) -> CGFloat { CGFloat(rgb >> shift & 0xFF) / 255 }
-        return NSColor(red: part(16), green: part(8), blue: part(0), alpha: 1)
+        return NSColor(rgb: rgb)
+    }
+}
+
+/// In the order of their slider.
+enum ShirtColor: Int, CaseIterable {
+    case red, orange, yellow, green, blue, purple, pink, white, gray, black
+
+    var name: String { "\(self)".capitalized }
+
+    var color: NSColor {
+        let rgb = switch self {
+        case .red: 0xB83333
+        case .orange: 0xD9702B
+        case .yellow: 0xE0B53A
+        case .green: 0x3F8F4F
+        case .blue: 0x2F62B0
+        case .purple: 0x74459E
+        case .pink: 0xE07FA6
+        case .white: 0xF5F2EB
+        case .gray: 0x85888C
+        case .black: 0x26262A
+        }
+        return NSColor(rgb: rgb)
     }
 }
 
 struct HandLook: Equatable {
     static let sideKey = "left hand"
     static let toneKey = "skin tone"
+    static let shirtKey = "shirt color"
 
     var isLeft = false
     var tone = SkinTone.yellow
+    var shirt = ShirtColor.red
 
     static var saved: HandLook {
         let defaults = UserDefaults.standard
-        return HandLook(isLeft: defaults.bool(forKey: sideKey), tone: SkinTone(rawValue: defaults.integer(forKey: toneKey)) ?? .yellow)
+        return HandLook(
+            isLeft: defaults.bool(forKey: sideKey),
+            tone: SkinTone(rawValue: defaults.integer(forKey: toneKey)) ?? .yellow,
+            shirt: ShirtColor(rawValue: defaults.integer(forKey: shirtKey)) ?? .red
+        )
     }
 }
 
@@ -104,6 +139,19 @@ struct HandPicture: View {
         RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: look.tone.color))
             .stroke(Color(red: 0.09, green: 0.2, blue: 0.31), lineWidth: 1.5)
             .frame(width: width, height: height)
+    }
+}
+
+/// Reaches up to the wrist of the `HandPicture` in the row above.
+struct SleevePicture: View {
+    let color: NSColor
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: color))
+            .stroke(Color(red: 0.09, green: 0.2, blue: 0.31), lineWidth: 1.5)
+            .frame(width: 30, height: 50)
+            .frame(width: 64, height: 26, alignment: .bottom)
+            .accessibilityHidden(true)
     }
 }
 
@@ -132,8 +180,11 @@ struct OptionsCard: View {
     @AppStorage(HandSpeed.key) private var speed = HandSpeed.verySnappy
     @AppStorage(HandLook.sideKey) private var isLeft = false
     @AppStorage(HandLook.toneKey) private var tone = 0
+    @AppStorage(HandLook.shirtKey) private var shirt = 0
 
-    private var look: HandLook { HandLook(isLeft: isLeft, tone: SkinTone(rawValue: tone) ?? .yellow) }
+    private var look: HandLook {
+        HandLook(isLeft: isLeft, tone: SkinTone(rawValue: tone) ?? .yellow, shirt: ShirtColor(rawValue: shirt) ?? .red)
+    }
 
     var body: some View {
         VStack(spacing: 20) {
@@ -175,6 +226,15 @@ struct OptionsCard: View {
                             .accessibilityLabel("Skin tone")
                             .accessibilityValue(look.tone.name)
                         HandPicture(look: look)
+                    }
+                }
+                GridRow {
+                    Text("Shirt color")
+                    HStack {
+                        Slider(value: Binding { Double(shirt) } set: { shirt = Int($0) }, in: 0...Double(ShirtColor.allCases.count - 1), step: 1)
+                            .accessibilityLabel("Shirt color")
+                            .accessibilityValue(look.shirt.name)
+                        SleevePicture(color: look.shirt.color)
                     }
                 }
             }

@@ -142,6 +142,7 @@ struct RootView: View {
     @State private var isAskingToRestart = false
     @AppStorage(HandLook.sideKey) private var isLeftHanded = false
     @AppStorage(HandLook.toneKey) private var skinTone = 0
+    @AppStorage(HandLook.shirtKey) private var shirtColor = 0
     /// The speed when the options opened, to tell whether it changed.
     @State private var oldSpeed = HandSpeed.verySnappy
     @AppStorage("music") private var isMusicOn = true
@@ -159,6 +160,7 @@ struct RootView: View {
             .onChange(of: isShowingOptions) { game?.isPaused = $1 }
             .onChange(of: isLeftHanded) { game?.handLook = HandLook.saved }
             .onChange(of: skinTone) { game?.handLook = HandLook.saved }
+            .onChange(of: shirtColor) { game?.handLook = HandLook.saved }
             .onChange(of: waterVolume) { Sounds.setWater(volume: $1) }
             .onChange(of: game != nil && state.isRadioDead) { Music.isRadioDead = $1 }
             .onChange(of: isMusicOn) { game?.isRadioOn = $1 }
